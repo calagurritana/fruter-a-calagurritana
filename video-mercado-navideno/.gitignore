@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Fotos del evento (salen personas y menores): no se suben al repositorio público
+public/fotos/
+# Música generada (se regenera con scripts/musica.py)
+public/musica.wav
