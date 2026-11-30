@@ -1,0 +1,23 @@
+{
+  "name": "carteles-jornadas-verdura-2027",
+  "version": "1.0.0",
+  "description": "Cuatro propuestas de cartel para las XXXI Jornadas Gastronómicas de la Verdura de Calahorra 2027",
+  "scripts": {
+    "build": "node src/build.js --print && python3 src/postproceso.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource/abril-fatface": "^5.3.0",
+    "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/federo": "^5.3.0",
+    "@fontsource/josefin-sans": "^5.3.0",
+    "@fontsource/limelight": "^5.3.0",
+    "@fontsource/poiret-one": "^5.3.0"
+  },
+  "private": true
+}
