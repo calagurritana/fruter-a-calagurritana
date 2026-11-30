@@ -21,3 +21,14 @@ npm run studio          # Remotion Studio preview
 **yt-dlp + YouTube in cloud sessions:** YouTube answers cloud IPs with "Sign in to confirm you're not a bot".
 Pass cookies (`yt-dlp --cookies cookies.txt <url>`, exported from a logged-in browser), run yt-dlp on your own
 machine, or drop the reference videos into the repo directly.
+
+## YouTube agent skills
+
+11 skills from [Jakeschincariol/youtube-agent-skill](https://github.com/Jakeschincariol/youtube-agent-skill)
+(MIT, commit a2feb21) live in `.claude/skills/yt-*` and load automatically in any Claude Code session in this repo:
+`/yt-script`, `/yt-package`, `/yt-edit`, `/yt-comment`, `/yt-plan`, `/yt-viral`, `/yt-retention`, `/yt-shorts`,
+`/yt-seo`, `/yt-chapters`, `/yt-audit`.
+
+They chain with the tools above: Whisper writes the `.srt`, then `/yt-edit`, `/yt-chapters`, `/yt-shorts` and
+`/yt-retention --transcript` read it. Fill in `.claude/youtube/voice.template.md` and copy it to
+`~/.claude/youtube/voice.md`, the voice profile every skill reads.
