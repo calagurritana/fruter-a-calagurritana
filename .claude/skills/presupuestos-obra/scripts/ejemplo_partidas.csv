@@ -1,0 +1,11 @@
+capitulo;codigo;ud;descripcion;medicion;precio;rendimiento;operarios;predecesoras;origen;anterior
+01 Demoliciones;01.01;m2;Demolición de tabiquería de ladrillo hueco;85,50;9,80;0,35;2;;85,50;85,50
+01 Demoliciones;01.02;m2;Levantado de solado cerámico;120,00;7,25;0,25;2;01.01;120,00;60,00
+02 Albañilería;02.01;m2;Tabique de placa de yeso laminado 15+48+15;96,40;34,60;0,55;2;01.02;40,00;
+02 Albañilería;02.02;m2;Recrecido de mortero para solado;120,00;12,90;0,20;2;01.02;0;
+03 Instalaciones;03.01;ud;Instalación eléctrica de vivienda (electrificación elevada);1;3850,00;96;2;02.01;0,30;
+03 Instalaciones;03.02;ud;Instalación de fontanería y saneamiento de cocina y baño;1;2475,00;64;2;02.01;0;
+04 Acabados;04.01;m2;Solado de gres porcelánico 60x60;120,00;38,40;0,45;2;02.02;0;
+04 Acabados;04.02;m2;Pintura plástica lisa en paramentos;410,00;6,15;0,12;2;03.01|03.02;0;
+05 Gestión de residuos;05.01;t;Gestión de RCD mixtos en gestor autorizado;6,5;42,00;0;1;01.02;3,0;
+06 Seguridad y salud;06.01;ud;Medidas de seguridad y salud;1;650,00;0;1;01.01;0,4;0,2

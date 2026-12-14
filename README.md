@@ -8,6 +8,8 @@ Repositorio personal de Aymane Isfi.
   la Administración, cobros e intereses de demora, Hacienda, Seguridad Social,
   consumo y cadena alimentaria (normativa UE, estatal, La Rioja y Navarra).
   Más detalles en [`asesoria/README.md`](asesoria/README.md).
+- `.claude/` — configuración de Claude para arquitectura, construcción,
+  urbanización, ingeniería civil, software y AutoCAD (ver abajo).
 
 ## Cómo instalar el asesor (para cualquier persona)
 
@@ -52,3 +54,7 @@ Claude Code en esa carpeta: el agente se carga solo desde `.claude/agents/`.
 > `asesoria/privado/` de su propia carpeta de trabajo, nunca en un repositorio
 > público. El asesor orienta con normas y artículos, pero no sustituye a un
 > abogado, asesor fiscal o graduado social en asuntos de riesgo.
+
+## Configuración de Claude
+
+Este repositorio incluye una configuración de Claude para arquitectura, construcción, urbanización e ingeniería civil según la normativa europea y española (CTE, medio ambiente, legalización, habitabilidad), arquitectura de software, AutoCAD y resolución de tareas complejas: ver [`CLAUDE.md`](CLAUDE.md) y [`.claude/README.md`](.claude/README.md).

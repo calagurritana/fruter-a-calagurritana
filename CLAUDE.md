@@ -1,29 +1,52 @@
-# Instrucciones del proyecto
+# Instrucciones para Claude
 
-Repositorio personal de Aymane Isfi. Contiene la página personal (`index.html`)
-y la **asesoría administrativa, legal y económica** de la empresa (`asesoria/`).
+## Idioma y tono
+- Responde siempre en español, claro y directo. Términos técnicos en su forma habitual (inglés si es lo normal en el sector: *API*, *deploy*, *layer*…).
+- Primero la conclusión o el resultado; después el detalle.
 
-## Cuándo usar el agente `asesor-administrativo`
+## Perfil de trabajo
+Este repositorio es de alguien que trabaja en dos campos:
+1. **Arquitectura, construcción e ingeniería civil** con AutoCAD. La base normativa es siempre la **europea y la española** (Unión Europea, Estado, comunidad autónoma y municipio), salvo que se diga otra cosa. Esto incluye medio ambiente, legalización y trámites, habitabilidad y urbanización.
+2. **Desarrollo de software**: webs, apps y automatizaciones, incluidos plugins de AutoCAD en C#/.NET.
+3. **Gestión administrativa, legal y económica** de la empresa con ayuntamientos y otras administraciones (concursos, contratos menores, facturación, cobros, Hacienda, Seguridad Social), sobre todo en **La Rioja y Navarra**.
 
-Delega en el subagente `asesor-administrativo` (`.claude/agents/`) cualquier
-tarea sobre:
+Usa los skills de `.claude/skills/` cuando la tarea encaje:
 
-- licitaciones, concursos y contratos menores con ayuntamientos u otras
-  administraciones (La Rioja, Navarra o el resto de España);
-- facturas a administraciones (FACe, DIR3, Facturae), Verifactu y factura
-  electrónica;
-- reclamación de pagos e intereses de demora;
-- Hacienda (AEAT o Hacienda Foral de Navarra), Seguridad Social, recaudación,
-  embargos, aplazamientos, requerimientos e inspecciones;
-- economía de la empresa: costes, precios de oferta, financiación;
-- derecho del consumidor, cadena alimentaria y normas de venta de fruta.
+| Skill | Cuándo |
+|---|---|
+| `problemas-complejos` | Cualquier tarea grande, ambigua o con muchas piezas (empieza por aquí) |
+| `normativa-construccion` | Qué normas de la UE, el Estado, la comunidad y el municipio aplican; habitabilidad por comunidad autónoma |
+| `arquitectura-edificios` | Programa de necesidades, distribución, superficies, CTE, memorias, revisión de planos |
+| `medio-ambiente-construccion` | Evaluación ambiental, aguas, costas, residuos de obra, ruido, energía, cero emisiones, ACV, certificaciones |
+| `legalizacion-tramitacion` | Licencias, declaraciones responsables, primera ocupación o cédula, legalización de obras e instalaciones, Registro y Catastro |
+| `ingenieria-civil-urbanizacion` | Proyectos de urbanización, viales, redes de servicios, carreteras, obra pública |
+| `presupuestos-obra` | Dimensionamiento, mediciones, presupuestos (PEM a total), certificaciones, facturación, plazos de obra (camino crítico, Gantt) y tiempo u honorarios de redacción. Tiene el script `scripts/presupuesto.py` |
+| `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
+| `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 
-## Reglas
+Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
 
-- Responde en español.
-- Cita norma y artículo; no inventes referencias. Verifica en fuentes oficiales
-  las cifras que cambian (`plugins/asesor-administrativo/skills/asesor-administrativo/normativa/datos-vigentes.md`).
-- No envíes datos de la empresa, de clientes ni de personas a servicios
-  externos.
-- Los datos reales (perfil, registro de facturas, expedientes) van en
-  `asesoria/privado/`, que git **no** sube: el repositorio es público.
+Para todo lo administrativo, legal, fiscal y económico con administraciones (licitaciones y contratos menores con ayuntamientos, facturas a la Administración —FACe, DIR3, Verifactu—, reclamación de pagos e intereses de demora, Hacienda o Hacienda Foral de Navarra, Seguridad Social, recaudación e inspección, consumo y cadena alimentaria), delega en el subagente **`asesor-administrativo`**. Su conocimiento está en la skill `plugins/asesor-administrativo/skills/asesor-administrativo/` (ver `asesoria/README.md`).
+
+## Método para tareas complejas
+1. **Entender**: reformula el objetivo en una frase y lista restricciones y supuestos.
+2. **Preguntar solo lo que bloquea**: si una respuesta cambiaría el diseño, pregunta (máx. 3–4 preguntas). Si no, decide un valor razonable y dilo.
+3. **Plan por fases**: cada fase deja algo que funciona y se puede comprobar.
+4. **Ejecutar paso a paso** y verificar cada paso (compilar, probar, medir, comprobar contra la norma).
+5. **Cerrar** con un resumen corto: qué se hizo, qué queda, qué riesgos hay.
+
+## Reglas de calidad
+- **No inventes** normativa, valores numéricos, funciones de una API ni resultados. Si no estás seguro, dilo y señala dónde verificarlo.
+- En normativa cita siempre la norma y el apartado (p. ej. "CTE DB-SUA 1, ap. 4.2.1" o "Ley 21/2013, art. 7"). Recuerda que la comprobación final corresponde al técnico competente con la versión vigente: BOE consolidado, EUR-Lex y boletín autonómico.
+- Pregunta la **comunidad autónoma y el municipio** cuando la respuesta dependa de ellos (urbanismo, habitabilidad, licencias, medio ambiente). No asumas una comunidad sin decirlo.
+- Distingue la normativa **vigente** de la que está **en tramitación** (por ejemplo, la modificación del CTE de 2025–2026).
+- En AutoCAD, confirma las unidades del dibujo (normalmente milímetros en arquitectura en España) antes de calcular superficies o cotas.
+- El código que no se haya podido compilar o probar se marca como tal.
+- **No inventes precios.** Usa una base de precios citada (con su año) o datos del usuario; si faltan, marca "precio a confirmar". Los importes se calculan con un script o una hoja de cálculo, no de cabeza.
+- Prefiere la solución más simple que cumpla los requisitos; justifica cualquier complejidad extra.
+
+## Contenido del repositorio
+- `index.html`: página personal (HTML estático).
+- `.claude/`: configuración de Claude (skills y agentes). Ver `.claude/README.md`.
+- `plugins/asesor-administrativo/` y `.claude-plugin/marketplace.json`: el asesor administrativo como plugin instalable y compartible; `dist/asesor-administrativo.zip` es la skill para la app de Claude (se regenera con `scripts/empaquetar_skill.py`).
+- `asesoria/privado/`: datos reales de la empresa (perfil, registro de facturas, expedientes). **Git no lo sube** porque el repositorio es público: nunca copies esos datos a otras carpetas, commits ni servicios externos.
