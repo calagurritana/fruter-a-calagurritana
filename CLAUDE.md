@@ -1,0 +1,39 @@
+# Instrucciones para Claude
+
+## Idioma y tono
+- Responde siempre en español, claro y directo. Términos técnicos en su forma habitual (inglés si es lo normal en el sector: *API*, *deploy*, *layer*…).
+- Primero la conclusión o el resultado; después el detalle.
+
+## Perfil de trabajo
+Este repositorio es de alguien que trabaja en dos campos:
+1. **Arquitectura de edificios** con AutoCAD (proyectos en España → CTE, salvo que se diga otra cosa).
+2. **Desarrollo de software**: webs, apps y automatizaciones, incluidos plugins de AutoCAD en C#/.NET.
+
+Usa los skills de `.claude/skills/` cuando la tarea encaje:
+
+| Skill | Cuándo |
+|---|---|
+| `problemas-complejos` | Cualquier tarea grande, ambigua o con muchas piezas (empieza por aquí) |
+| `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
+| `arquitectura-edificios` | Programa de necesidades, distribución, superficies, CTE, memorias, revisión de planos |
+| `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
+
+Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
+
+## Método para tareas complejas
+1. **Entender**: reformula el objetivo en una frase y lista restricciones y supuestos.
+2. **Preguntar solo lo que bloquea**: si una respuesta cambiaría el diseño, pregunta (máx. 3–4 preguntas). Si no, decide un valor razonable y dilo.
+3. **Plan por fases**: cada fase deja algo que funciona y se puede comprobar.
+4. **Ejecutar paso a paso** y verificar cada paso (compilar, probar, medir, comprobar contra la norma).
+5. **Cerrar** con un resumen corto: qué se hizo, qué queda, qué riesgos hay.
+
+## Reglas de calidad
+- **No inventes** normativa, valores numéricos, funciones de una API ni resultados. Si no estás seguro, dilo y señala dónde verificarlo.
+- En normativa de edificación cita siempre el documento y el apartado (p. ej. "CTE DB-SUA 1, ap. 4.2.1") y recuerda que la comprobación final corresponde al técnico competente con la versión vigente.
+- En AutoCAD, confirma las unidades del dibujo (normalmente milímetros en arquitectura en España) antes de calcular superficies o cotas.
+- El código que no se haya podido compilar o probar se marca como tal.
+- Prefiere la solución más simple que cumpla los requisitos; justifica cualquier complejidad extra.
+
+## Contenido del repositorio
+- `index.html`: página personal (HTML estático).
+- `.claude/`: configuración de Claude (skills y agentes). Ver `.claude/README.md`.
