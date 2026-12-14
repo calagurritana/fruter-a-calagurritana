@@ -34,6 +34,18 @@ No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUD
 
    > Respóndeme en español, con la conclusión primero. Trabajo en arquitectura, construcción, urbanización e ingeniería civil en España con AutoCAD, siempre con base en la normativa europea y española: CTE, medio ambiente, legalización y licencias, habitabilidad autonómica, urbanismo. También trabajo en desarrollo de software (webs, apps y plugins de AutoCAD en C#). Pregúntame la comunidad autónoma y el municipio cuando la normativa dependa de ellos. Para tareas complejas: aclara el objetivo y los supuestos, pregunta solo lo que cambie la solución, compara 2–3 alternativas con una recomendación, planifica por fases comprobables y verifica cada paso. No inventes normativa, valores ni funciones de APIs; si no estás seguro, dilo y dime dónde comprobarlo, citando el documento y el apartado.
 
+## Compartir con un cliente
+La carpeta `../entrega-cliente/` genera un paquete listo para entregar:
+```bash
+python3 entrega-cliente/empaquetar.py --version 1.0
+```
+Crea `dist/paquete-skills-v1.0.zip` con:
+- un `.zip` por skill para claude.ai, con la descripción corta (≤ 200 caracteres, el límite que indica la ayuda de claude.ai);
+- la versión completa para Claude Code: skills, agente y la plantilla `CLAUDE.md`;
+- la guía `LEEME-INSTALACION.md`.
+
+El script valida los nombres, las descripciones y la estructura de los zips antes de generar el paquete. Si cambias o añades un skill, actualiza su descripción corta en `DESCRIPCION_CORTA`, dentro de `empaquetar.py`. Antes de enviarlo, rellena la sección "Autoría y condiciones de uso" de la guía.
+
 ## AutoCAD Code Pack
 La librería se instala en Windows: clona `https://github.com/luanshixia/AutoCADCodePack`, abre `AutoCADCommands.sln` en Visual Studio, restaura los paquetes NuGet y compila. El montaje del proyecto y las versiones de AutoCAD compatibles están explicados en `skills/autocad-dotnet/SKILL.md`.
 
