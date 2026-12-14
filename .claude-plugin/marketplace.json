@@ -1,0 +1,17 @@
+{
+  "name": "calagurritana",
+  "owner": {
+    "name": "calagurritana"
+  },
+  "metadata": {
+    "description": "Herramientas de Claude Code para la gestión administrativa, legal y económica de pymes y autónomos que trabajan con administraciones públicas."
+  },
+  "plugins": [
+    {
+      "name": "asesor-administrativo",
+      "source": "./plugins/asesor-administrativo",
+      "description": "Asesor de contratación pública, facturación a la Administración, cobro, Hacienda, Seguridad Social y consumo (La Rioja y Navarra).",
+      "version": "1.0.0"
+    }
+  ]
+}

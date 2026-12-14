@@ -22,7 +22,7 @@ tarea sobre:
 
 - Responde en español.
 - Cita norma y artículo; no inventes referencias. Verifica en fuentes oficiales
-  las cifras que cambian (`asesoria/normativa/datos-vigentes.md`).
+  las cifras que cambian (`plugins/asesor-administrativo/skills/asesor-administrativo/normativa/datos-vigentes.md`).
 - No envíes datos de la empresa, de clientes ni de personas a servicios
   externos.
 - Los datos reales (perfil, registro de facturas, expedientes) van en

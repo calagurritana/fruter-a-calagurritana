@@ -42,7 +42,8 @@ años a efectos mercantiles (art. 30 Código de Comercio). Recomendado: 6 años.
 - **Códigos DIR3** de la entidad: **Oficina contable**, **Órgano gestor** y
   **Unidad tramitadora** (DA 32ª LCSP; Ley 25/2013). Pídelos al ayuntamiento
   o búscalos en el directorio DIR3/FACe y apúntalos en
-  `../privado/perfil-empresa.md`.
+  el perfil de la empresa
+  (`asesoria/privado/perfil-empresa.md` en la carpeta de trabajo).
 - Referencia del expediente o contrato y, si existe, número de pedido.
 - Identificación del órgano de contratación y del destinatario si lo pide el
   pliego.

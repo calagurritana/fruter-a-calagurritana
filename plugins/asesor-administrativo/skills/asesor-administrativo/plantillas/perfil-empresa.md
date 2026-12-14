@@ -9,7 +9,7 @@
 - Titular / razón social: 
 - Forma jurídica: ☐ autónomo ☐ SL ☐ SA ☐ comunidad de bienes ☐ otra
 - NIF: 
-- Domicilio fiscal (municipio y comunidad): Calahorra (La Rioja) ⚠️ confirmar
+- Domicilio fiscal (municipio y comunidad): 
 - Hacienda competente: ☐ AEAT ☐ Hacienda Foral de Navarra
 - Fecha de inicio de actividad: 
 - Epígrafe(s) IAE: ☐ 641 (comercio menor frutas, verduras…) ☐ 612.x (mayorista) ☐ otro: 

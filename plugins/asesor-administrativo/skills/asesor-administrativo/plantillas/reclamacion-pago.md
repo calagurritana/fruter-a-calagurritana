@@ -2,7 +2,7 @@
 
 > Cómo usarla:
 > 1. Rellena el registro de facturas y genera el cálculo:
->    `python3 asesoria/herramientas/intereses_demora.py --csv asesoria/privado/registro-facturas.csv --informe asesoria/privado/expedientes/<entidad>/calculo-intereses.md`
+>    `python3 <carpeta de la skill>/herramientas/intereses_demora.py --csv asesoria/privado/registro-facturas.csv --informe asesoria/privado/expedientes/<entidad>/calculo-intereses.md`
 > 2. Adjunta el cálculo y el dossier de prueba (`dossier-prueba.md`).
 > 3. Presenta el escrito por **registro electrónico** (sede del ayuntamiento o
 >    Registro Electrónico General) y guarda el justificante: desde esa fecha

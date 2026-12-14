@@ -5,8 +5,8 @@ es **público**. Aquí van los datos reales:
 
 ```
 privado/
-  perfil-empresa.md            ← copia de ../plantillas/perfil-empresa.md, rellenada
-  registro-facturas.csv        ← copia de ../plantillas/registro-facturas.csv
+  perfil-empresa.md            ← copia de la plantilla perfil-empresa.md, rellenada
+  registro-facturas.csv        ← copia de la plantilla registro-facturas.csv
   expedientes/
     ayto-<municipio>/
       <año>-<nº-expediente>-<objeto-corto>/

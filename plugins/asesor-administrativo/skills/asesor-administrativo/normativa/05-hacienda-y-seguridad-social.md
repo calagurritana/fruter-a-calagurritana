@@ -126,6 +126,6 @@ día el registro de jornada, los contratos y los TC (RLC/RNT).
 - **Ratios mínimos** a vigilar: margen bruto por lote, días medios de cobro
   (DSO) por cliente, PMP del ayuntamiento, fondo de maniobra.
 - **Ayudas**: digitalización (Kit Digital ⚠️ convocatoria vigente), comercio
-  minorista y modernización (Gobierno de La Rioja, Ayuntamiento de Calahorra,
+  minorista y modernización (Gobierno de La Rioja, ayuntamientos,
   Gobierno de Navarra). Las ayudas requieren estar al corriente con Hacienda y
   Seguridad Social (art. 13 Ley 38/2003 General de Subvenciones).

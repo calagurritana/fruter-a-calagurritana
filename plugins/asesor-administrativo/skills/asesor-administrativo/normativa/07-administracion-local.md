@@ -82,7 +82,7 @@ siempre **pedido o encargo por escrito** con número de expediente.
   ciudadana/DEHú a menudo.
 - **Cómputo de plazos** (art. 30 Ley 39/2015): días hábiles excluyen sábados,
   domingos y festivos; los plazos en meses se cuentan de fecha a fecha. Ojo a
-  los festivos locales del municipio (p. ej. Calahorra) y autonómicos.
+  los festivos locales del municipio (consulta el calendario del municipio) y autonómicos.
 
 ## 6. Particularidades de Navarra
 

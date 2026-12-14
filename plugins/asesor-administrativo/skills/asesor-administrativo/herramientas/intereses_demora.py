@@ -14,8 +14,8 @@ Uso:
       --registro 2026-03-20 [--conformidad 2026-04-02] [--pago 2026-07-15]
 
   # Todas las facturas del registro y un informe en Markdown para el expediente
-  python3 intereses_demora.py --csv ../privado/registro-facturas.csv \
-      --informe ../privado/expedientes/informe-intereses.md
+  python3 intereses_demora.py --csv asesoria/privado/registro-facturas.csv \
+      --informe asesoria/privado/informe-intereses.md
 
 Opciones de base: por defecto se calcula sobre el total con IVA (criterio
 mayoritario de los tribunales). Con --base-sin-iva se usa la base imponible.

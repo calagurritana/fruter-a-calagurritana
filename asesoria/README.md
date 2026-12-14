@@ -1,6 +1,6 @@
 # Asesoría administrativa, legal y económica
 
-Un **agente de Claude Code** (`asesor-administrativo`) especializado en:
+Un asesor para Claude especializado en:
 
 - contratación pública con ayuntamientos y otras administraciones (Ley 9/2017
   y, en Navarra, Ley Foral 2/2018);
@@ -15,42 +15,32 @@ Un **agente de Claude Code** (`asesor-administrativo`) especializado en:
 - normativa europea, estatal y autonómica, en especial **La Rioja** y
   **Navarra**.
 
-## Cómo usarlo
+Para instalarlo o compartirlo, mira el [README principal](../README.md).
 
-Abre Claude Code en este repositorio y pide lo que necesites. Puedes nombrar
-el agente o dejar que Claude lo elija:
+## Dónde está cada cosa
 
-- «Usa el asesor-administrativo: el Ayuntamiento de X me debe 3 facturas de
-  marzo, ¿cuánto puedo reclamar y cómo?»
-- «Revisa este pliego (adjunto) y dime si me puedo presentar al lote de fruta.»
-- «Prepara la declaración responsable para el contrato nº …»
-- «Me ha llegado un requerimiento de Hacienda, ¿qué hago?»
-- «¿Me afecta Verifactu y desde cuándo?»
-- «Calcula el precio de oferta para suministrar fruta a 3 colegios 2 veces por
-  semana.»
-
-**Primera vez**: pide «rellena conmigo el perfil de la empresa». El agente
-creará `privado/perfil-empresa.md` y te hará las preguntas necesarias.
-
-## Contenido
-
-| Carpeta / fichero | Qué es |
+| Ruta | Qué es |
 |---|---|
-| `../.claude/agents/asesor-administrativo.md` | Definición del agente (rol, método, límites) |
-| `normativa/` | Resúmenes por materia con normas y artículos, y `datos-vigentes.md` con las cifras que cambian (umbrales, tipos, fechas) |
-| `plantillas/` | Checklist de licitación, declaración responsable, comprobación de facturas, reclamación de pago, recurso especial, dossier de prueba, perfil de empresa y registro de facturas |
-| `herramientas/intereses_demora.py` | Calculadora de intereses de demora y costes de cobro |
-| `privado/` | **Tus datos reales**. No se sube a GitHub (el repositorio es público). Lee `privado/README.md` |
+| `plugins/asesor-administrativo/skills/asesor-administrativo/SKILL.md` | **El cerebro**: rol, método de trabajo, formato y límites. Es la única fuente: el agente y el ZIP salen de aquí |
+| `…/normativa/` | Resúmenes por materia con normas y artículos; `datos-vigentes.md` con las cifras que cambian |
+| `…/plantillas/` | Checklist de licitación, declaración responsable, comprobación de facturas, reclamación de pago, recurso especial, dossier de prueba, perfil de empresa y registro de facturas |
+| `…/herramientas/intereses_demora.py` | Calculadora de intereses de demora y costes de cobro |
+| `plugins/asesor-administrativo/agents/` | Subagente del plugin (Claude Code) |
+| `.claude/agents/asesor-administrativo.md` | Subagente para trabajar en este repositorio |
+| `.claude-plugin/marketplace.json` | Catálogo para instalarlo con `/plugin` |
+| `dist/asesor-administrativo.zip` | Skill empaquetada para subirla a la app de Claude |
+| `asesoria/privado/` | **Tus datos reales**. No se sube a GitHub. Lee `privado/README.md` |
 
 ## Calculadora de intereses
 
 ```bash
+S=plugins/asesor-administrativo/skills/asesor-administrativo
 # Una factura (sin --pago calcula hasta hoy)
-python3 asesoria/herramientas/intereses_demora.py \
+python3 $S/herramientas/intereses_demora.py \
   --total "2.450,80" --entrega 31/03/2026 --registro 05/04/2026 --pago 15/09/2026
 
 # Todas las facturas del registro, con informe para adjuntar a la reclamación
-python3 asesoria/herramientas/intereses_demora.py \
+python3 $S/herramientas/intereses_demora.py \
   --csv asesoria/privado/registro-facturas.csv \
   --informe asesoria/privado/informe-intereses.md
 ```
@@ -58,9 +48,11 @@ python3 asesoria/herramientas/intereses_demora.py \
 Los tipos por semestre están en `herramientas/tipos_demora.csv`. Los marcados
 "verificar" deben confirmarse en el BOE antes de presentar una reclamación.
 
-## Aviso
+## Al cambiar algo (mantenimiento)
 
-El agente da orientación jurídica, fiscal y económica fundamentada en normas
-y artículos, y avisa cuando algo debe verificarse. No sustituye a un abogado,
-asesor fiscal o graduado social en asuntos con riesgo alto (inspecciones,
-sanciones, pleitos, recursos con plazo corto o importes importantes).
+1. Edita los ficheros de `plugins/asesor-administrativo/skills/asesor-administrativo/`.
+2. Sube la versión en `plugins/asesor-administrativo/.claude-plugin/plugin.json`
+   y en `.claude-plugin/marketplace.json` (p. ej. 1.0.0 → 1.1.0) para que
+   `/plugin update` la detecte.
+3. Regenera el ZIP: `python3 scripts/empaquetar_skill.py`.
+4. Comprueba: `claude plugin validate .`
