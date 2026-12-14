@@ -1,0 +1,11 @@
+inicio_semestre,tipo_porcentaje,fuente
+2022-01-01,8.00,derivado BCE 0.00 + 8 (verificar)
+2022-07-01,8.00,derivado BCE 0.00 + 8 (verificar)
+2023-01-01,10.50,derivado BCE 2.50 + 8 (verificar)
+2023-07-01,12.00,derivado BCE 4.00 + 8 (verificar)
+2024-01-01,12.50,derivado BCE 4.50 + 8 (verificar)
+2024-07-01,12.25,derivado BCE 4.25 + 8 (verificar)
+2025-01-01,11.15,derivado BCE 3.15 + 8 (verificar)
+2025-07-01,10.15,BOE-A-2025-13217
+2026-01-01,10.15,derivado BCE 2.15 + 8 (verificar)
+2026-07-01,10.40,BOE-A-2026-14327 (BCE 2.40 + 8; confirmar)

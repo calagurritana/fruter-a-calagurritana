@@ -17,6 +17,7 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/presupuestos-obra/` | Dimensionamiento, mediciones, presupuestos, certificaciones, facturación (IVA, factura electrónica, Verifactu), plazos de obra y honorarios de redacción. Incluye `scripts/presupuesto.py`, que calcula presupuesto, certificación y plazo (camino crítico y Gantt) y exporta a Excel |
 | `skills/autocad-dotnet/` | Plugins de AutoCAD en C# (AutoCAD Code Pack) y AutoLISP, con ejemplos de cuadro de superficies |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
+| `agents/asesor-administrativo.md` | Subagente asesor administrativo, legal y económico (contratación con ayuntamientos, facturación, cobros, Hacienda, Seguridad Social). Lee la skill de `../plugins/asesor-administrativo/`; ver `../asesoria/README.md` |
 
 ## Uso en Claude Code
 No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUDE.md`, los skills y el agente.

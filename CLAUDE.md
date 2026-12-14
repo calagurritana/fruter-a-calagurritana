@@ -8,6 +8,7 @@
 Este repositorio es de alguien que trabaja en dos campos:
 1. **Arquitectura, construcción e ingeniería civil** con AutoCAD. La base normativa es siempre la **europea y la española** (Unión Europea, Estado, comunidad autónoma y municipio), salvo que se diga otra cosa. Esto incluye medio ambiente, legalización y trámites, habitabilidad y urbanización.
 2. **Desarrollo de software**: webs, apps y automatizaciones, incluidos plugins de AutoCAD en C#/.NET.
+3. **Gestión administrativa, legal y económica** de la empresa con ayuntamientos y otras administraciones (concursos, contratos menores, facturación, cobros, Hacienda, Seguridad Social), sobre todo en **La Rioja y Navarra**.
 
 Usa los skills de `.claude/skills/` cuando la tarea encaje:
 
@@ -24,6 +25,8 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 
 Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
+
+Para todo lo administrativo, legal, fiscal y económico con administraciones (licitaciones y contratos menores con ayuntamientos, facturas a la Administración —FACe, DIR3, Verifactu—, reclamación de pagos e intereses de demora, Hacienda o Hacienda Foral de Navarra, Seguridad Social, recaudación e inspección, consumo y cadena alimentaria), delega en el subagente **`asesor-administrativo`**. Su conocimiento está en la skill `plugins/asesor-administrativo/skills/asesor-administrativo/` (ver `asesoria/README.md`).
 
 ## Método para tareas complejas
 1. **Entender**: reformula el objetivo en una frase y lista restricciones y supuestos.
@@ -45,3 +48,5 @@ Para revisar un diseño (de software o de edificio) antes de darlo por bueno, us
 ## Contenido del repositorio
 - `index.html`: página personal (HTML estático).
 - `.claude/`: configuración de Claude (skills y agentes). Ver `.claude/README.md`.
+- `plugins/asesor-administrativo/` y `.claude-plugin/marketplace.json`: el asesor administrativo como plugin instalable y compartible; `dist/asesor-administrativo.zip` es la skill para la app de Claude (se regenera con `scripts/empaquetar_skill.py`).
+- `asesoria/privado/`: datos reales de la empresa (perfil, registro de facturas, expedientes). **Git no lo sube** porque el repositorio es público: nunca copies esos datos a otras carpetas, commits ni servicios externos.

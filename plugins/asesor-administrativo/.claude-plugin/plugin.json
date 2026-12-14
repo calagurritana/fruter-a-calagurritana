@@ -1,0 +1,11 @@
+{
+  "name": "asesor-administrativo",
+  "version": "1.0.0",
+  "description": "Asesor de contratación pública con ayuntamientos, facturación a la Administración, cobro e intereses de demora, Hacienda, Seguridad Social, consumo y cadena alimentaria. Normativa UE, estatal, La Rioja y Navarra.",
+  "author": {
+    "name": "calagurritana"
+  },
+  "repository": "https://github.com/calagurritana/fruter-a-calagurritana",
+  "license": "Uso libre, sin garantía",
+  "keywords": ["contratacion-publica", "ayuntamientos", "facturacion", "hacienda", "seguridad-social", "la-rioja", "navarra", "espana"]
+}
