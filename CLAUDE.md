@@ -19,6 +19,7 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | `medio-ambiente-construccion` | Evaluación ambiental, aguas, costas, residuos de obra, ruido, energía, cero emisiones, ACV, certificaciones |
 | `legalizacion-tramitacion` | Licencias, declaraciones responsables, primera ocupación o cédula, legalización de obras e instalaciones, Registro y Catastro |
 | `ingenieria-civil-urbanizacion` | Proyectos de urbanización, viales, redes de servicios, carreteras, obra pública |
+| `presupuestos-obra` | Dimensionamiento, mediciones, presupuestos (PEM a total), certificaciones, facturación, plazos de obra (camino crítico, Gantt) y tiempo u honorarios de redacción. Tiene el script `scripts/presupuesto.py` |
 | `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 
@@ -38,6 +39,7 @@ Para revisar un diseño (de software o de edificio) antes de darlo por bueno, us
 - Distingue la normativa **vigente** de la que está **en tramitación** (por ejemplo, la modificación del CTE de 2025–2026).
 - En AutoCAD, confirma las unidades del dibujo (normalmente milímetros en arquitectura en España) antes de calcular superficies o cotas.
 - El código que no se haya podido compilar o probar se marca como tal.
+- **No inventes precios.** Usa una base de precios citada (con su año) o datos del usuario; si faltan, marca "precio a confirmar". Los importes se calculan con un script o una hoja de cálculo, no de cabeza.
 - Prefiere la solución más simple que cumpla los requisitos; justifica cualquier complejidad extra.
 
 ## Contenido del repositorio

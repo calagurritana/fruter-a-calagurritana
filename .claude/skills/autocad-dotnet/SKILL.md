@@ -158,6 +158,71 @@ public class Superficies
 ```
 *Este ejemplo no se ha compilado: compílalo y pruébalo en un DWG pequeño antes de usarlo en un proyecto real.*
 
+## 5b. Ejemplo: mediciones por capa a CSV (para presupuestos)
+Exporta, por capa, la longitud total de las curvas (m), la superficie de las polilíneas cerradas (m²) y el número de bloques por nombre. El CSV, con separador `;` y coma decimal, sirve para preparar las partidas del skill `presupuestos-obra`.
+
+```csharp
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Runtime;
+using Dreambuild.AutoCAD;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+public class Mediciones
+{
+    static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
+
+    [CommandMethod("MEDCAPAS")]
+    public static void MedicionesPorCapa()
+    {
+        var db = HostApplicationServices.WorkingDatabase;
+        var ids = QuickSelection.SelectAll();              // todo el espacio actual
+        var lineas = new List<string> { "capa;concepto;cantidad;ud" };
+
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            var ents = ids.Select(id => (Entity)tr.GetObject(id, OpenMode.ForRead)).ToList();
+            foreach (var g in ents.GroupBy(e => e.Layer).OrderBy(g => g.Key))
+            {
+                double longitudMm = g.OfType<Curve>()
+                    .Where(c => !(c is Xline) && !(c is Ray))
+                    .Sum(c => c.GetDistanceAtParameter(c.EndParam) - c.GetDistanceAtParameter(c.StartParam));
+                double areaMm2 = g.OfType<Polyline>().Where(p => p.Closed).Sum(p => p.Area);
+
+                if (longitudMm > 0) lineas.Add($"{g.Key};longitud;{(longitudMm / 1000).ToString("0.00", Es)};m");
+                if (areaMm2 > 0) lineas.Add($"{g.Key};superficie;{(areaMm2 / 1e6).ToString("0.00", Es)};m2");
+                foreach (var b in g.OfType<BlockReference>().GroupBy(b => NombreBloque(b, tr)).OrderBy(b => b.Key))
+                    lineas.Add($"{g.Key};bloque {b.Key};{b.Count()};ud");
+            }
+            tr.Commit();
+        }
+
+        var ruta = Path.Combine(Path.GetDirectoryName(db.Filename) ?? "",
+            Path.GetFileNameWithoutExtension(db.Filename) + "_mediciones.csv");
+        File.WriteAllLines(ruta, lineas, new UTF8Encoding(true));   // con BOM para Excel
+        Interaction.WriteLine("\nMediciones guardadas en {0}", ruta);
+    }
+
+    // Nombre real del bloque, también para bloques dinámicos (que usan nombres anónimos *U…)
+    static string NombreBloque(BlockReference b, Transaction tr)
+    {
+        var id = b.IsDynamicBlock ? b.DynamicBlockTableRecord : b.BlockTableRecord;
+        return ((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Name;
+    }
+}
+```
+
+**Supuestos**:
+- el dibujo está en **mm**;
+- se mide solo el **espacio actual** (los objetos dentro de bloques no se desglosan);
+- las polilíneas cerradas cuentan a la vez en longitud y en superficie;
+- **guarda el DWG** antes de ejecutarlo, porque el CSV se escribe junto al archivo.
+
+*No compilado: pruébalo antes en un DWG pequeño.*
+
 ## 6. Ejemplo en AutoLISP: etiquetar la superficie de los recintos
 ```lisp
 (vl-load-com)
