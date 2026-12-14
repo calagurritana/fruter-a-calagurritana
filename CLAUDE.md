@@ -23,6 +23,7 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | `presupuestos-obra` | Dimensionamiento, mediciones, presupuestos (PEM a total), certificaciones, facturación, plazos de obra (camino crítico, Gantt) y tiempo u honorarios de redacción. Tiene el script `scripts/presupuesto.py` |
 | `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
+| `impeccable` | Diseño frontend de webs y apps: crear, rediseñar, criticar, auditar y pulir interfaces (`/impeccable polish`, `audit`, `critique`…). Skill externa (Apache 2.0) |
 
 Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
 

@@ -16,6 +16,9 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/ingenieria-civil-urbanizacion/` | Proyectos de urbanización y obra civil: viario, accesibilidad, firmes, redes, carreteras, estructuras, LCSP |
 | `skills/presupuestos-obra/` | Dimensionamiento, mediciones, presupuestos, certificaciones, facturación (IVA, factura electrónica, Verifactu), plazos de obra y honorarios de redacción. Incluye `scripts/presupuesto.py`, que calcula presupuesto, certificación y plazo (camino crítico y Gantt) y exporta a Excel |
 | `skills/autocad-dotnet/` | Plugins de AutoCAD en C# (AutoCAD Code Pack) y AutoLISP, con ejemplos de cuadro de superficies |
+| `skills/impeccable/` | Skill externa de diseño frontend ([Impeccable](https://github.com/pbakaus/impeccable), de Paul Bakaus, Apache 2.0). Un comando `/impeccable` con subcomandos: `init`, `shape`, `critique`, `audit`, `polish`, `layout`, `typeset`, `colorize`, `animate`… Su motor (un binario) se descarga solo la primera vez en `~/.impeccable/bin/` desde GitHub |
+| `agents/impeccable-*.md` | Subagentes de Impeccable (revisión final, movimiento, documentación, recursos gráficos, ediciones manuales) |
+| `settings.json` | Hooks de Impeccable: revisan el diseño de los archivos de interfaz que se editan (tras cada edición y al terminar). En los archivos que no son de interfaz no hacen nada |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
 | `agents/asesor-administrativo.md` | Subagente asesor administrativo, legal y económico (contratación con ayuntamientos, facturación, cobros, Hacienda, Seguridad Social). Lee la skill de `../plugins/asesor-administrativo/`; ver `../asesoria/README.md` |
 
@@ -39,6 +42,7 @@ No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUD
 La librería se instala en Windows: clona `https://github.com/luanshixia/AutoCADCodePack`, abre `AutoCADCommands.sln` en Visual Studio, restaura los paquetes NuGet y compila. El montaje del proyecto y las versiones de AutoCAD compatibles están explicados en `skills/autocad-dotnet/SKILL.md`.
 
 ## Mantenimiento
+- **Impeccable** está en la versión 4.13.8 (motor 0.1.42), copiada del repositorio `pbakaus/impeccable` en diciembre de 2026. Para actualizarla: `npx impeccable update` en el proyecto, o vuelve a copiar `.claude/skills/impeccable/`, `.claude/agents/impeccable-*.md` y `.claude/settings.json` desde ese repositorio. La primera vez en cada proyecto conviene ejecutar `/impeccable init`, que crea `PRODUCT.md` y `DESIGN.md`.
 - La normativa está revisada a **diciembre de 2026**. En los archivos de referencia, ✔ marca lo comprobado en fuente oficial y ⚠ lo que hay que verificar.
 - **Pendiente de seguir**:
   - la aprobación definitiva de la modificación del CTE (proyecto de noviembre de 2025: cero emisiones, DB-HSA, DB-SI);
