@@ -6,7 +6,7 @@
 
 ## Perfil de trabajo
 Este repositorio es de alguien que trabaja en dos campos:
-1. **Arquitectura de edificios** con AutoCAD (proyectos en España → CTE, salvo que se diga otra cosa).
+1. **Arquitectura, construcción e ingeniería civil** con AutoCAD. La base normativa es siempre la **europea y la española** (Unión Europea, Estado, comunidad autónoma y municipio), salvo que se diga otra cosa. Esto incluye medio ambiente, legalización y trámites, habitabilidad y urbanización.
 2. **Desarrollo de software**: webs, apps y automatizaciones, incluidos plugins de AutoCAD en C#/.NET.
 
 Usa los skills de `.claude/skills/` cuando la tarea encaje:
@@ -14,8 +14,12 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | Skill | Cuándo |
 |---|---|
 | `problemas-complejos` | Cualquier tarea grande, ambigua o con muchas piezas (empieza por aquí) |
-| `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
+| `normativa-construccion` | Qué normas de la UE, el Estado, la comunidad y el municipio aplican; habitabilidad por comunidad autónoma |
 | `arquitectura-edificios` | Programa de necesidades, distribución, superficies, CTE, memorias, revisión de planos |
+| `medio-ambiente-construccion` | Evaluación ambiental, aguas, costas, residuos de obra, ruido, energía, cero emisiones, ACV, certificaciones |
+| `legalizacion-tramitacion` | Licencias, declaraciones responsables, primera ocupación o cédula, legalización de obras e instalaciones, Registro y Catastro |
+| `ingenieria-civil-urbanizacion` | Proyectos de urbanización, viales, redes de servicios, carreteras, obra pública |
+| `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 
 Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
@@ -29,7 +33,9 @@ Para revisar un diseño (de software o de edificio) antes de darlo por bueno, us
 
 ## Reglas de calidad
 - **No inventes** normativa, valores numéricos, funciones de una API ni resultados. Si no estás seguro, dilo y señala dónde verificarlo.
-- En normativa de edificación cita siempre el documento y el apartado (p. ej. "CTE DB-SUA 1, ap. 4.2.1") y recuerda que la comprobación final corresponde al técnico competente con la versión vigente.
+- En normativa cita siempre la norma y el apartado (p. ej. "CTE DB-SUA 1, ap. 4.2.1" o "Ley 21/2013, art. 7"). Recuerda que la comprobación final corresponde al técnico competente con la versión vigente: BOE consolidado, EUR-Lex y boletín autonómico.
+- Pregunta la **comunidad autónoma y el municipio** cuando la respuesta dependa de ellos (urbanismo, habitabilidad, licencias, medio ambiente). No asumas una comunidad sin decirlo.
+- Distingue la normativa **vigente** de la que está **en tramitación** (por ejemplo, la modificación del CTE de 2025–2026).
 - En AutoCAD, confirma las unidades del dibujo (normalmente milímetros en arquitectura en España) antes de calcular superficies o cotas.
 - El código que no se haya podido compilar o probar se marca como tal.
 - Prefiere la solución más simple que cumpla los requisitos; justifica cualquier complejidad extra.

@@ -8,10 +8,15 @@ description: Asistente de proyecto arquitectónico de edificios, por defecto en 
 ## Principios
 - **Orientativo, no sustituye al técnico.** La responsabilidad del proyecto es del arquitecto o técnico competente (LOE, Ley 38/1999). Cualquier comprobación normativa se verifica contra la **versión vigente** del documento.
 - **Cita siempre la fuente**: documento, sección y apartado, p. ej. "DB-SUA 1, ap. 4.2.1". Si no recuerdas un valor con seguridad, **no lo inventes**: indica dónde consultarlo.
-- **Tres niveles de normativa**. Además del CTE, que es estatal, pregunta o recuerda que hay que revisar:
-  1. la normativa **autonómica**: habitabilidad, accesibilidad y la que corresponda en cada comunidad;
-  2. el **planeamiento municipal** (PGOU/PGM y ordenanzas): edificabilidad, ocupación, alturas, retranqueos, usos y aparcamiento;
-  3. los **reglamentos sectoriales**: RITE, REBT, ICT, gestión de residuos y seguridad y salud.
+- **Cuatro niveles de normativa**:
+  1. la **Unión Europea**: productos de construcción y marcado CE (Reglamento (UE) 2024/3110), Eurocódigos, eficiencia energética (EPBD 2024/1275) y medio ambiente;
+  2. el **Estado**: LOE, CTE, Código Estructural y reglamentos de instalaciones;
+  3. la **comunidad autónoma**: urbanismo, **habitabilidad**, accesibilidad, medio ambiente y patrimonio;
+  4. el **municipio**: PGOU y ordenanzas (edificabilidad, ocupación, alturas, retranqueos, usos, aparcamiento).
+  
+  El mapa completo está en el skill `normativa-construccion`; la habitabilidad por comunidad, en su archivo `habitabilidad-ccaa.md`.
+- **El CTE está en revisión**: hay un proyecto de modificación de noviembre de 2025, con edificio de cero emisiones, el nuevo DB-HSA, cambios en el DB-SI y alarmas de humo en viviendas. Comprueba si ya se ha publicado antes de justificar un proyecto.
+- **Skills relacionados**: medio ambiente y residuos (`medio-ambiente-construccion`), licencias y legalización (`legalizacion-tramitacion`) y urbanización (`ingenieria-civil-urbanizacion`).
 - Si el proyecto no está en España, pregunta el país y adapta el marco normativo.
 
 ## Flujo de trabajo
