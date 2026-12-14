@@ -1,0 +1,4 @@
+entidad,comunidad,expediente,factura,fecha_factura,fecha_entrega,fecha_registro_face,num_registro_face,fecha_conformidad,fecha_pago,base_imponible,iva,total,estado,notas
+Ayuntamiento EJEMPLO A,La Rioja,CM-2026-001,2026-0012,31/03/2026,31/03/2026,05/04/2026,REGAGE-EJEMPLO-1,,15/09/2026,"2.356,54","94,26","2.450,80",pagada,Ejemplo: pagada tarde
+Ayuntamiento EJEMPLO B,Navarra,MC-2026-007,2026-0031,30/06/2026,30/06/2026,20/08/2026,REGAGE-EJEMPLO-2,,,"1.200,00","48,00","1.248,00",pendiente,Ejemplo: registrada fuera de plazo y sin pagar
+Ayuntamiento EJEMPLO A,La Rioja,CM-2026-014,2026-0040,31/10/2026,31/10/2026,03/11/2026,REGAGE-EJEMPLO-3,10/11/2026,,"800,00","32,00","832,00",conformada,Ejemplo: aún en plazo

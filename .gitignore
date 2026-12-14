@@ -1,0 +1,9 @@
+# Datos reales de la empresa: NO se suben (el repositorio es público).
+# Si haces el repositorio privado y quieres guardar estos datos en GitHub,
+# borra estas dos líneas.
+asesoria/privado/*
+!asesoria/privado/README.md
+
+# Python
+__pycache__/
+*.pyc
