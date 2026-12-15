@@ -1,0 +1,7 @@
+{
+  "description": "GSD (Get Shit Done): planificar y ejecutar proyectos por fases con subagentes.",
+  "homepage": "https://github.com/gsd-build/get-shit-done",
+  "license": "MIT",
+  "name": "gsd",
+  "repository": "https://github.com/gsd-build/get-shit-done"
+}

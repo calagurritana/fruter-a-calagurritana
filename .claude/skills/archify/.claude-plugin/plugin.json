@@ -1,0 +1,11 @@
+{
+  "description": "Archify: diagramas de arquitectura de software a partir del código.",
+  "homepage": "https://github.com/tt-a1i/archify",
+  "license": "Apache-2.0",
+  "name": "archify",
+  "skills": [
+    "./archify",
+    "./archify-pr"
+  ],
+  "repository": "https://github.com/tt-a1i/archify"
+}

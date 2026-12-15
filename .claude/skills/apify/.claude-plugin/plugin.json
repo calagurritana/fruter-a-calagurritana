@@ -1,0 +1,5 @@
+{
+  "description": "Servidor MCP oficial de Apify (mcp.apify.com): extraer datos de webs y redes sociales con los Actors de Apify Store. Necesita cuenta de Apify.",
+  "name": "apify",
+  "repository": "https://github.com/apify/apify-mcp-server"
+}
