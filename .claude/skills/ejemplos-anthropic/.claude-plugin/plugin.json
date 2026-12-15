@@ -1,0 +1,7 @@
+{
+  "description": "Skills de ejemplo publicadas por Anthropic (cada una con su LICENSE.txt).",
+  "homepage": "https://github.com/anthropics/skills",
+  "license": "Apache-2.0",
+  "name": "ejemplos-anthropic",
+  "repository": "https://github.com/anthropics/skills"
+}

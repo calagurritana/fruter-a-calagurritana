@@ -1,0 +1,7 @@
+{
+  "description": "OpenMontage: producción de vídeo con agentes (necesita el proyecto OpenMontage).",
+  "homepage": "https://github.com/OpenMontageInc/OpenMontage",
+  "license": "AGPL-3.0",
+  "name": "openmontage",
+  "repository": "https://github.com/openmontageinc/openmontage"
+}

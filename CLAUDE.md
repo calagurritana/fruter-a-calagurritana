@@ -24,6 +24,9 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 | `impeccable` | Diseño frontend de webs y apps: crear, rediseñar, criticar, auditar y pulir interfaces (`/impeccable polish`, `audit`, `critique`…). Skill externa (Apache 2.0) |
+| Paquetes externos (`superpowers:`, `gsd:`, `ecc:`, `marketing-skills:`…) | 29 colecciones de skills de terceros para código, investigación, diseño, textos y vídeo. Lista y requisitos en `.claude/README.md` |
+
+Cuando una skill propia y una externa encajen en la misma tarea, usa la propia: está adaptada a la normativa y al trabajo de este repositorio.
 
 Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
 

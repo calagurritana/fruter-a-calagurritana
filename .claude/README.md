@@ -18,6 +18,7 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/autocad-dotnet/` | Plugins de AutoCAD en C# (AutoCAD Code Pack) y AutoLISP, con ejemplos de cuadro de superficies |
 | `skills/impeccable/` | Skill externa de diseño frontend ([Impeccable](https://github.com/pbakaus/impeccable), de Paul Bakaus, Apache 2.0). Un comando `/impeccable` con subcomandos: `init`, `shape`, `critique`, `audit`, `polish`, `layout`, `typeset`, `colorize`, `animate`… Su motor (un binario) se descarga solo la primera vez en `~/.impeccable/bin/` desde GitHub |
 | `agents/impeccable-*.md` | Subagentes de Impeccable (revisión final, movimiento, documentación, recursos gráficos, ediciones manuales) |
+| `skills/<paquete>/` (29 carpetas) | Skills externas de terceros instaladas como plugins de proyecto. Ver [Skills externas](#skills-externas) |
 | `settings.json` | Hooks de Impeccable: revisan el diseño de los archivos de interfaz que se editan (tras cada edición y al terminar). En los archivos que no son de interfaz no hacen nada |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
 | `agents/asesor-administrativo.md` | Subagente asesor administrativo, legal y económico (contratación con ayuntamientos, facturación, cobros, Hacienda, Seguridad Social). Lee la skill de `../plugins/asesor-administrativo/`; ver `../asesoria/README.md` |
@@ -28,10 +29,56 @@ No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUD
 - Los skills se activan solos cuando la tarea encaja. También puedes pedirlos por su nombre, por ejemplo: "usa el skill arquitectura-edificios para revisar este programa de necesidades".
 - Para usar el revisor, pide: "pásale el revisor-arquitectura a este diseño".
 
+## Skills externas
+
+29 colecciones de skills de GitHub (diciembre de 2026). Cada una está en `skills/<paquete>/` con su `.claude-plugin/plugin.json`, y Claude Code la carga como plugin `<paquete>@skills-dir`. Sus skills llevan el nombre del paquete delante (`superpowers:brainstorming`, `gsd:help`…), así que no chocan entre sí ni con las skills propias.
+
+**Instaladas sin "modos" automáticos.** Se han quitado todos los hooks y servidores MCP: ninguna se activa sola ni se ejecuta en cada acción. Claude las usa cuando la tarea encaja o cuando las pides por su nombre. Por eso caveman, ponytail e i-have-adhd no cambian cómo habla Claude salvo que las invoques (`/caveman`, `/ponytail`…).
+
+**Coste.** Las descripciones de todas ocupan unos 97.000 tokens en cada sesión (solo `ecc`, unos 50.000). Si notas a Claude más lento o que elige mal las skills, desactiva los paquetes que no uses, por ejemplo:
+```bash
+claude plugin disable ecc@skills-dir --scope project      # se guarda en .claude/settings.json
+claude plugin enable ecc@skills-dir --scope project       # para volver a activarlo
+```
+
+| Paquete (prefijo) | Origen | Para qué | Para que funcione del todo |
+|---|---|---|---|
+| `superpowers` | obra/superpowers | Método de desarrollo: lluvia de ideas, planes, TDD, depuración, revisión de código | Sin su hook de arranque: pídelas por su nombre |
+| `mattpocock-skills` | mattpocock/skills | Ingeniería de software: diagnóstico de errores, triage, arquitectura del código | — |
+| `ecc` | affaan-m/ECC | Everything Claude Code: 427 skills y comandos y 72 agentes de desarrollo | — (es el más pesado) |
+| `andrej-karpathy-skills` | multica-ai/andrej-karpathy-skills | Pautas de Karpathy para programar con IA: simplicidad y cambios mínimos | Licencia MIT según su `plugin.json` (el repo no trae archivo LICENSE) |
+| `ponytail` | DietrichGebert/ponytail | Modo "senior perezoso": el código mínimo que funciona | No se activa solo: `/ponytail` |
+| `agent-skills` | addyosmani/agent-skills | Ingeniería web (rendimiento, accesibilidad, pruebas…) y 5 agentes | — |
+| `graphify` | Graphify-Labs/graphify | Grafo de conocimiento de un código o una carpeta de documentos | Python: instala `graphifyy` con pip la primera vez |
+| `agent-reach` | Panniantong/Agent-Reach | Buscar y leer X, Reddit, YouTube, XiaoHongShu… (skill en chino) | Su CLI `agent-reach` instalada en tu equipo |
+| `understand-anything` | Egonex-AI/Understand-Anything | Grafo interactivo de un código o documentación, con panel web y 12 agentes | El panel necesita Node y pnpm |
+| `last30days` | mvanhorn/last30days-skill | Qué se ha dicho de un tema en los últimos 30 días (Reddit, X, YouTube…) | Python; algunas fuentes piden claves de API (OpenAI, xAI, ScrapeCreators…) |
+| `career-ops` | career-ops-hq/career-ops | Búsqueda de empleo: evaluar ofertas, adaptar el CV, seguir candidaturas | Pensada para usarse dentro de su propio repositorio |
+| `rea` | morluto/rea | Ingeniería inversa de apps, webs y binarios | `npx rea-agents setup` (sin su servidor MCP) |
+| `gstack` | garrytan/gstack | Roles de ingeniería: revisión, QA, diseño, envío de PR… (67 skills) | Bun para sus scripts; las funciones de navegador piden el `./setup` de gstack |
+| `caveman` | JuliusBrussee/caveman | Respuestas ultracortas para ahorrar tokens | No se activa solo: `/caveman` |
+| `thedotmack-mem` | thedotmack/claude-mem | Memoria entre sesiones | Sin hooks no guarda nada: hace falta instalar claude-mem completo (`npx claude-mem`) en tu equipo. Renombrado porque Claude Code reserva los nombres `claude-…` |
+| `headroom` | headroomlabs-ai/headroom | Compresión de contexto para gastar menos tokens | `pip install headroom-ai` y su proxy |
+| `gsd` | gsd-build/get-shit-done | Planificar y ejecutar proyectos por fases con 33 subagentes (`/gsd:help`) | El proyecto se ha trasladado a open-gsd/gsd-core; esta es la última versión del repositorio original |
+| `bmad` | bmad-code-org/BMAD-METHOD | Método ágil con agentes: analista, producto, arquitecto, desarrollo… | Configuración completa: `npx bmad-method install` |
+| `ui-ux-pro-max` | nextlevelbuilder/ui-ux-pro-max-skill | Base de estilos, paletas, tipografías y patrones de interfaz | Python 3 |
+| `taste-skill` | Leonxlnx/taste-skill | Criterio de diseño visual para interfaces | — |
+| `archify` | tt-a1i/archify | Diagramas de arquitectura de software a partir del código | Node |
+| `ppt-master` | hugohe3/ppt-master | Presentaciones PowerPoint editables a partir de documentos | Python |
+| `diagram-design` | cathrynlavery/diagram-design | Diagramas bien diseñados: flujos, arquitectura, organigramas… | — |
+| `ejemplos-anthropic` | anthropics/skills | Skills de ejemplo de Anthropic: docx, pdf, pptx, xlsx, frontend-design, mcp-builder… | Sin `doc-coauthoring`, que no trae licencia. Renombrado (nombre reservado) |
+| `openmontage` | OpenMontageInc/OpenMontage | Producción de vídeo con agentes | Licencia AGPL-3.0. Necesita el proyecto OpenMontage completo |
+| `hyperframes` | heygen-com/hyperframes | Vídeos hechos con HTML | `npx hyperframes` |
+| `humanizer` | blader/humanizer | Quitar a un texto los rasgos típicos de "escrito por IA" | — |
+| `i-have-adhd` | ayghri/i-have-adhd | Respuestas en formato apto para TDAH | No se activa solo: pídela por su nombre |
+| `marketing-skills` | coreyhaines31/marketingskills | 53 skills de marketing: SEO, textos, emails, precios, lanzamientos… | — |
+
+**Actualizar o reinstalar.** Clona los repositorios (`git clone --depth 1`) en `<carpeta>/<dueño>/<repo>` y ejecuta `python3 scripts/instalar_skills_externas.py <carpeta> [paquete …]`. Sin nombres de paquete, los reinstala todos. Cada paquete lleva un `ORIGEN.md` con el commit del que se copió y la licencia original.
+
 ## Uso en claude.ai (chat)
-1. Comprime cada carpeta de `skills/` en su propio `.zip`, con la carpeta dentro. Por ejemplo, `arquitectura-edificios.zip` debe contener `arquitectura-edificios/SKILL.md`. Desde esta carpeta:
+1. Comprime cada carpeta de `skills/` que tenga un `SKILL.md` directamente dentro en su propio `.zip`, con la carpeta dentro. Por ejemplo, `arquitectura-edificios.zip` debe contener `arquitectura-edificios/SKILL.md`. Los paquetes externos (carpetas con `.claude-plugin/`) son plugins de Claude Code y no se suben así. Desde la raíz del repositorio:
    ```bash
-   cd .claude/skills && for d in */; do zip -r "${d%/}.zip" "$d"; done
+   cd .claude/skills && for d in */; do [ -f "$d/SKILL.md" ] && zip -r "${d%/}.zip" "$d"; done
    ```
 2. En claude.ai, ve a la sección de **Skills** de la configuración (Capacidades o Personalizar; el nombre del menú puede cambiar) y sube cada `.zip`. Los skills necesitan que esté activada la ejecución de código.
 3. Opcional: pega este texto en tus **preferencias personales** de claude.ai, que es el equivalente al `CLAUDE.md`:
