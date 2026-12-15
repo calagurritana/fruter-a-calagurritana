@@ -18,7 +18,7 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/autocad-dotnet/` | Plugins de AutoCAD en C# (AutoCAD Code Pack) y AutoLISP, con ejemplos de cuadro de superficies |
 | `skills/impeccable/` | Skill externa de diseño frontend ([Impeccable](https://github.com/pbakaus/impeccable), de Paul Bakaus, Apache 2.0). Un comando `/impeccable` con subcomandos: `init`, `shape`, `critique`, `audit`, `polish`, `layout`, `typeset`, `colorize`, `animate`… Su motor (un binario) se descarga solo la primera vez en `~/.impeccable/bin/` desde GitHub |
 | `agents/impeccable-*.md` | Subagentes de Impeccable (revisión final, movimiento, documentación, recursos gráficos, ediciones manuales) |
-| `skills/<paquete>/` (29 carpetas) | Skills externas de terceros instaladas como plugins de proyecto. Ver [Skills externas](#skills-externas) |
+| `skills/<paquete>/` (38 carpetas) | Skills externas de terceros instaladas como plugins de proyecto. Ver [Skills externas](#skills-externas) |
 | `rules/ecc/` | Reglas de código de ECC (en inglés). Las de `common/` se cargan en cada sesión; las de `csharp/`, `python/`, `web/` y `typescript/`, solo al tocar archivos de ese tipo. Ver [Skills externas](#skills-externas) |
 | `settings.json` | Hooks de Impeccable: revisan el diseño de los archivos de interfaz que se editan (tras cada edición y al terminar). En los archivos que no son de interfaz no hacen nada |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
@@ -32,11 +32,11 @@ No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUD
 
 ## Skills externas
 
-29 colecciones de skills de GitHub (diciembre de 2026). Cada una está en `skills/<paquete>/` con su `.claude-plugin/plugin.json`, y Claude Code la carga como plugin `<paquete>@skills-dir`. Sus skills llevan el nombre del paquete delante (`superpowers:brainstorming`, `gsd:help`…), así que no chocan entre sí ni con las skills propias.
+38 colecciones de skills de GitHub (diciembre de 2026): las 29 de la tabla y las 9 de [vídeo y redes sociales](#vídeo-y-redes-sociales). Cada una está en `skills/<paquete>/` con su `.claude-plugin/plugin.json`, y Claude Code la carga como plugin `<paquete>@skills-dir`. Sus skills llevan el nombre del paquete delante (`superpowers:brainstorming`, `gsd:help`…), así que no chocan entre sí ni con las skills propias.
 
-**Instaladas sin "modos" automáticos, salvo ECC.** A las otras 28 se les han quitado los hooks y servidores MCP: ninguna se activa sola ni se ejecuta en cada acción. Claude las usa cuando la tarea encaja o cuando las pides por su nombre. Por eso caveman, ponytail e i-have-adhd no cambian cómo habla Claude salvo que las invoques (`/caveman`, `/ponytail`…).
+**Instaladas sin "modos" automáticos, salvo ECC.** A las demás se les han quitado los hooks y servidores MCP (menos a `apify` y `youtube-mcp`, que son solo eso, una conexión MCP): ninguna se activa sola ni se ejecuta en cada acción. Claude las usa cuando la tarea encaja o cuando las pides por su nombre. Por eso caveman, ponytail e i-have-adhd no cambian cómo habla Claude salvo que las invoques (`/caveman`, `/ponytail`…).
 
-**Coste.** Las descripciones de todas ocupan unos 97.000 tokens en cada sesión (solo `ecc`, unos 50.000), más unos 5.000 de las reglas generales de ECC. Si notas a Claude más lento o que elige mal las skills, desactiva los paquetes que no uses, por ejemplo:
+**Coste.** Las descripciones de todas ocupan unos 102.000 tokens en cada sesión (solo `ecc`, unos 50.000), más unos 5.000 de las reglas generales de ECC. Si notas a Claude más lento o que elige mal las skills, desactiva los paquetes que no uses, por ejemplo:
 ```bash
 claude plugin disable ecc@skills-dir --scope project      # se guarda en .claude/settings.json
 claude plugin enable ecc@skills-dir --scope project       # para volver a activarlo
@@ -49,7 +49,7 @@ claude plugin enable ecc@skills-dir --scope project       # para volver a activa
 
 Necesitan Node, y el servidor MCP necesita Chrome para usar sus herramientas. Para cambiar el perfil, edita `skills/ecc/ecc/setup.json`: `"profile"` puede ser `minimal`, `standard` o `strict`, y `"enabled": false` apaga todos los hooks de ECC.
 
-**Dónde cargan.** En Claude Code en tu ordenador (terminal, app de escritorio, VS Code), las 29 cargan al aceptar que confías en la carpeta del proyecto. En las sesiones en la nube (claude.ai/code y la app del móvil), Claude Code no carga los plugins del proyecto. Por eso el entorno de la nube tiene este script de preparación, que los copia a `~/.claude/skills/` al arrancar cada sesión:
+**Dónde cargan.** En Claude Code en tu ordenador (terminal, app de escritorio, VS Code), las 38 cargan al aceptar que confías en la carpeta del proyecto. En las sesiones en la nube (claude.ai/code y la app del móvil), Claude Code no carga los plugins del proyecto. Por eso el entorno de la nube tiene este script de preparación, que los copia a `~/.claude/skills/` al arrancar cada sesión:
 ```bash
 if [ -d fruter-a-calagurritana/.claude/skills ]; then
   mkdir -p "${HOME:-/root}/.claude/skills"
@@ -93,6 +93,40 @@ El script del entorno sigue con la instalación de la skill de vídeo (ver [más
 | `humanizer` | blader/humanizer | Quitar a un texto los rasgos típicos de "escrito por IA" | — |
 | `i-have-adhd` | ayghri/i-have-adhd | Respuestas en formato apto para TDAH | No se activa solo: pídela por su nombre |
 | `marketing-skills` | coreyhaines31/marketingskills | 53 skills de marketing: SEO, textos, emails, precios, lanzamientos… | — |
+
+### Vídeo y redes sociales
+
+9 paquetes más, instalados igual. Añaden unos 5.000 tokens. A `video-watch` se le ha quitado un aviso que se ejecutaba al arrancar cada sesión.
+
+| Paquete (prefijo) | Origen | Para qué | Para que funcione del todo |
+|---|---|---|---|
+| `video-watch` | bradautomates/claude-video | Que Claude "vea" un vídeo (YouTube, TikTok, un archivo…): fotogramas con su minuto y subtítulos o transcripción (`/watch`) | Python 3.10+, yt-dlp y FFmpeg. Para transcribir, WhisperX en tu equipo o una clave de Groq u OpenAI. Renombrado (Claude Code reserva `claude-…`) |
+| `youtube-agent` | Jakeschincariol/youtube-agent-skill | 11 skills para un canal de YouTube: guion con gancho puntuado, título y miniatura, retención, Shorts, capítulos, SEO, comentarios, plan semanal y auditoría | Python 3 para sus scripts |
+| `instagram-agent` | Jakeschincariol/instagram-agent-skill | 13 skills para Instagram: reels, carruseles, stories, textos, comentarios y DMs, perfil y auditoría | Python 3 para sus scripts |
+| `shorts` | AgriciDaniel/claude-shorts | Sacar clips verticales de un vídeo largo, con subtítulos animados hechos en Remotion | Python con faster-whisper, mediapipe y OpenCV (su `setup.sh`), Node y FFmpeg. Renombrado |
+| `ffmpeg-skill` | kajisho5/ffmpeg-skill | Editar vídeo y audio en local con FFmpeg: cortes, subtítulos, reencuadre, volumen, exportar para cada red (41 herramientas) | Python 3 y FFmpeg. Sin su servidor MCP |
+| `notebooklm` | joeseesun/qiaomu-anything-to-notebooklm | Llevar webs, vídeos de YouTube, PDF, EPUB… a NotebookLM de Google y sacar pódcast, presentaciones, mapas mentales o cuestionarios (skill en chino) | Python (`requirements.txt`) y `notebooklm login` con tu cuenta de Google, en tu ordenador |
+| `openmotion` | nexu-io/openmotion | Vídeos editables a partir de un vídeo de referencia o una plantilla, y juegos, en la nube de OpenMotion (9 skills) | Cuenta de OpenMotion. La primera vez, la skill guía la conexión (se inicia sesión en el navegador) |
+| `apify` | apify/apify-mcp-server | Conexión MCP a Apify: extraer datos de webs y redes sociales con sus Actors | Cuenta de Apify. En tu ordenador: `/mcp`, `apify`, iniciar sesión. En la nube: su token, guardado con el formulario seguro de credenciales (pídeselo a Claude) |
+| `youtube-mcp` | ZubeidHendricks/youtube-mcp-server | Conexión MCP a la API de datos de YouTube: vídeos, transcripciones, canales y estadísticas | Variable `YOUTUBE_API_KEY` con una clave de YouTube Data API v3 (Google Cloud). Solo en tu ordenador: en la nube, la clave tendría que guardarse en texto plano |
+
+De la lista de 14 herramientas que se pidió, otras dos ya estaban: OpenMontage (`openmontage`, arriba) y Remotion Skills, que llega con el plugin de Remotion de tu cuenta (`remotion:`).
+
+### Vídeo, bajo demanda
+
+Video Shotcraft, Stickman Director y Herk Edit Kit no están en el repositorio. Pesan mucho (unos 60, 720 y 410 MB), y Shotcraft trae música de Mixkit que su autor pide revisar antes de un uso comercial: este repositorio es público y no conviene redistribuirla. Claude las instala cuando las pides, fijadas al commit revisado, y Claude Code las ve en el momento:
+```bash
+bash scripts/instalar_bajo_demanda.sh shotcraft   # -> ~/.claude/skills/video-shotcraft
+bash scripts/instalar_bajo_demanda.sh stickman    # -> ~/.claude/skills/directing-stickman-videos
+bash scripts/instalar_bajo_demanda.sh herk        # -> ~/herk-edit-kit, con npm ci
+```
+En la nube hay que repetirlo en cada sesión nueva (tarda menos de un minuto). En tu ordenador basta una vez; en Windows, desde Git Bash.
+
+| Herramienta | Origen | Para qué | Notas |
+|---|---|---|---|
+| Video Shotcraft | Vincentwei1021/video-shotcraft (Apache 2.0) | Vídeos promocionales de producto con aire de cine a partir de una web real, con Remotion | Node. Revisa la licencia de la música antes de un uso comercial |
+| Stickman Director | doorlessai/stickman-video-director (MIT) | Vídeos de monigotes y de pizarra, en 20 estilos, a partir de un tema o un guion | Python, Node y FFmpeg. Sus voces por defecto son edge-tts y en inglés: aquí manda la regla de voz de `CLAUDE.md` |
+| Herk Edit Kit | nateherkai/herk-edit-kit (MIT) | Editar vídeos, reels y Shorts con HyperFrames: quitar silencios y fallos, montaje, subtítulos, animaciones | Es una carpeta de trabajo: Claude trabaja dentro de `~/herk-edit-kit` con las skills de su `.claude/skills/`. Algunas funciones piden claves (ElevenLabs, OpenAI, Groq, Gemini…) en su `.env` |
 
 **Actualizar o reinstalar.** Clona los repositorios (`git clone --depth 1`) en `<carpeta>/<dueño>/<repo>` y ejecuta `python3 scripts/instalar_skills_externas.py <carpeta> [paquete …]`. Sin nombres de paquete, los reinstala todos. Cada paquete lleva un `ORIGEN.md` con el commit del que se copió y la licencia original.
 

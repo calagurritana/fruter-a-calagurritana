@@ -40,6 +40,7 @@ IGNORAR = shutil.ignore_patterns(".git", "node_modules", "__pycache__", "*.pyc",
 # skills/commands/agents: rutas del manifiesto (None = las del manifiesto original o las de por defecto).
 # reescribir: (texto, sustituto) en los .md del paquete.
 # con_hooks: conserva hooks/ y .mcp.json (por defecto se quitan).
+# mcp: el paquete es solo una conexión MCP, que se escribe con `archivos` (cambia el texto de ORIGEN.md).
 # archivos: {ruta: contenido JSON} que se escriben dentro del paquete.
 # reglas: carpetas de rules/ del repositorio que se copian en .claude/rules/<paquete>/. Un plugin no puede
 #   instalar reglas, así que van aparte. Claude las carga siempre (common) o al tocar archivos de ese
@@ -134,6 +135,50 @@ PAQUETES = {
                       skills="./skills/"),
     "i-have-adhd": dict(repo="ayghri/i-have-adhd", copiar=["skills", "LICENSE"]),
     "marketing-skills": dict(repo="coreyhaines31/marketingskills", copiar=["skills", "LICENSE"]),
+    # Segunda tanda: vídeo y redes sociales.
+    # Claude Code reserva el prefijo "claude-": video-watch y shorts son los nombres de sus plugins originales.
+    "video-watch": dict(repo="bradautomates/claude-video", copiar=["skills", "LICENSE"]),
+    "youtube-agent": dict(repo="Jakeschincariol/youtube-agent-skill", copiar=["skills", "templates", "LICENSE"]),
+    "instagram-agent": dict(repo="Jakeschincariol/instagram-agent-skill", copiar=["skills", "templates", "LICENSE"]),
+    "shorts": dict(
+        repo="AgriciDaniel/claude-shorts", manifiesto={"author": {"name": "AgriciDaniel"}},
+        copiar=[(x, f"skills/shorts/{x}") for x in ("SKILL.md", "scripts", "references", "remotion", "requirements.txt",
+                                                    "setup.sh")] + ["LICENSE"],
+        reescribir=[('"$HOME/.claude/skills/shorts"', '"${CLAUDE_SKILL_DIR}"')],
+    ),
+    "ffmpeg-skill": dict(
+        repo="kajisho5/ffmpeg-skill",
+        copiar=["skills", "scripts", "references", "templates", "docs/contract.md", "docs/design-decisions.md",
+                "package.json", "LICENSE"],
+    ),
+    "notebooklm": dict(
+        repo="joeseesun/qiaomu-anything-to-notebooklm",
+        copiar=[(x, f"skills/qiaomu-anything-to-notebooklm/{x}") for x in (
+            "SKILL.md", "main.py", "check_env.py", "requirements.txt", "install.sh", "scripts", "feishu-read-mcp")]
+        + ["LICENSE"],
+        reescribir=[("/Users/joe/.claude/skills/qiaomu-anything-to-notebooklm", "${CLAUDE_SKILL_DIR}"),
+                    ("~/.claude/skills/qiaomu-anything-to-notebooklm", "${CLAUDE_SKILL_DIR}")],
+    ),
+    # Video Shotcraft, Stickman Director y Herk Edit Kit no van aquí: pesan mucho o traen música de terceros.
+    # Se instalan fuera del repositorio con scripts/instalar_bajo_demanda.sh.
+    # Sus skills guían la conexión a la nube de OpenMotion la primera vez (cuenta propia, OAuth).
+    "openmotion": dict(repo="nexu-io/openmotion", copiar=["skills", "LICENSE"]),
+    # Conexiones MCP: sin skills, solo el servidor. Necesitan la clave del usuario.
+    "apify": dict(
+        repo="apify/apify-mcp-server", copiar=["LICENSE.md"], mcp=True,
+        manifiesto={"description": "Servidor MCP oficial de Apify (mcp.apify.com): extraer datos de webs y redes "
+                                   "sociales con los Actors de Apify Store. Necesita cuenta de Apify."},
+        archivos={".mcp.json": {"mcpServers": {"apify": {"type": "http", "url": "https://mcp.apify.com"}}}},
+    ),
+    "youtube-mcp": dict(
+        repo="ZubeidHendricks/youtube-mcp-server", copiar=["LICENSE"], mcp=True,
+        manifiesto={"description": "Servidor MCP de YouTube (YouTube Data API): vídeos, transcripciones, canales, "
+                                   "listas y estadísticas. Necesita la variable YOUTUBE_API_KEY."},
+        archivos={".mcp.json": {"mcpServers": {"youtube": {
+            "command": "npx", "args": ["-y", "zubeid-youtube-mcp-server@1.0.2"],
+            "env": {"YOUTUBE_API_KEY": "${YOUTUBE_API_KEY:-}",
+                    "YOUTUBE_TRANSCRIPT_LANG": "${YOUTUBE_TRANSCRIPT_LANG:-es}"}}}}},
+    ),
 }
 
 
@@ -260,6 +305,9 @@ def instalar(nombre, cfg, origen_base):
         if cfg.get("con_hooks"):
             f.write("Instalado completo, con sus hooks y su servidor MCP. Se ha quitado lo que es para otras "
                     "herramientas. La licencia original está en este paquete.\n")
+        elif cfg.get("mcp"):
+            f.write("Solo lleva la configuración de su servidor MCP (`.mcp.json`), que funciona cuando tienes la clave. "
+                    "La licencia original está en este paquete.\n")
         else:
             f.write("Se han quitado los hooks, los servidores MCP y lo que es para otras herramientas. La licencia "
                     "original está en este paquete.\n")

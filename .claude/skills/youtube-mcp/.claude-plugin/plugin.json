@@ -1,0 +1,5 @@
+{
+  "description": "Servidor MCP de YouTube (YouTube Data API): vídeos, transcripciones, canales, listas y estadísticas. Necesita la variable YOUTUBE_API_KEY.",
+  "name": "youtube-mcp",
+  "repository": "https://github.com/ZubeidHendricks/youtube-mcp-server"
+}

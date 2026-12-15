@@ -25,7 +25,8 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 | `impeccable` | Diseño frontend de webs y apps: crear, rediseñar, criticar, auditar y pulir interfaces (`/impeccable polish`, `audit`, `critique`…). Skill externa (Apache 2.0) |
 | `cartoon-3d-short` | Vídeos cortos verticales animados (personajes 2D en un mundo 3D) con Remotion y three.js. Skill externa (MIT) instalada fuera del repositorio; ver `.claude/README.md` |
-| Paquetes externos (`superpowers:`, `gsd:`, `ecc:`, `marketing-skills:`…) | 29 colecciones de skills de terceros para código, investigación, diseño, textos y vídeo. Lista y requisitos en `.claude/README.md` |
+| Paquetes externos (`superpowers:`, `gsd:`, `ecc:`, `marketing-skills:`, `youtube-agent:`…) | 38 colecciones de skills de terceros para código, investigación, diseño, textos, vídeo y redes sociales, y las conexiones MCP de Apify y YouTube. Lista y requisitos en `.claude/README.md` |
+| Video Shotcraft, Stickman Director, Herk Edit Kit | Vídeos de producto, vídeos de monigotes o pizarra, y edición de reels y Shorts. No vienen instaladas: antes de usarlas, ejecuta `bash scripts/instalar_bajo_demanda.sh` con `shotcraft`, `stickman` o `herk` |
 
 Cuando una skill propia y una externa encajen en la misma tarea, usa la propia: está adaptada a la normativa y al trabajo de este repositorio.
 
@@ -52,16 +53,16 @@ Para todo lo administrativo, legal, fiscal y económico con administraciones (li
 - **No inventes precios.** Usa una base de precios citada (con su año) o datos del usuario; si faltan, marca "precio a confirmar". Los importes se calculan con un script o una hoja de cálculo, no de cabeza.
 - Prefiere la solución más simple que cumpla los requisitos; justifica cualquier complejidad extra.
 
-## Vídeos con `cartoon-3d-short`: voz y idioma
-Estas reglas mandan sobre las del autor de la skill:
+## Vídeos: voz e idioma
+En `cartoon-3d-short` y en cualquier otra skill de vídeo con narración (Stickman Director, OpenMontage, Shorts…), estas reglas mandan sobre las de sus autores, salvo que el usuario pida otra cosa para un vídeo concreto:
 - **Narración en español** (en lugar de "English only"). El ritmo de ~3,7 palabras/s es para inglés: mide el de la voz generada y ajusta el guion a 55–70 s.
 - **La voz es la del usuario**, clonada en ElevenLabs con el nombre "Mi voz". Búscala con `creative_list_voices`; si no está, no uses otra: pide al usuario que la cree (ver `.claude/README.md`).
 - **Pasos de la voz** (gastan créditos de ElevenLabs; no repitas una generación para reintentar):
   1. `creative_create_flow`, y usa ese `flow_id` en todo lo siguiente.
   2. `creative_generate_speech` con el guion, `voice_id` de "Mi voz" y `generations_count` 1. Modelo `eleven_v4`; si no se parece a su voz, prueba `eleven_multilingual_v2`.
-  3. Descarga el audio y conviértelo: `ffmpeg -i voz.mp3 -ar 48000 -ac 1 -c:a pcm_s24le voice/voice.wav` (el mezclador exige 48 kHz).
-  4. `creative_transcribe_audio` con `connect_from` en el nodo de la voz. Guarda la transcripción y conviértela: `python3 scripts/palabras_elevenlabs.py transcripcion.json voice/words.json`.
-  5. Revisa a mano los tiempos de `words.json`, como pide la skill.
+  3. Descarga el audio y conviértelo: `ffmpeg -i voz.mp3 -ar 48000 -ac 1 -c:a pcm_s24le voice/voice.wav` (el mezclador de `cartoon-3d-short` exige 48 kHz; otras skills, el formato que pida cada una).
+  4. Si la skill necesita los tiempos de cada palabra: `creative_transcribe_audio` con `connect_from` en el nodo de la voz. Guarda la transcripción y conviértela: `python3 scripts/palabras_elevenlabs.py transcripcion.json voice/words.json` (formato `{"w","s","e"}`; adáptalo si la skill pide otro).
+  5. Revisa a mano los tiempos, como pide `cartoon-3d-short`.
 
 ## Contenido del repositorio
 - `index.html`: página personal (HTML estático).
