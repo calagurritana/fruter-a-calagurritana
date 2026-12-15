@@ -7,7 +7,7 @@ y sus skills quedan con prefijo (`superpowers:brainstorming`), así que no choca
 entre sí ni con las skills propias del repositorio.
 
 Solo se copia lo que Claude usa cuando se le pide (skills, comandos y agentes)
-y la licencia. Se dejan fuera, a propósito:
+y la licencia; en ECC, también sus reglas (en `.claude/rules/ecc/`). Se dejan fuera, a propósito:
   - los hooks (modos automáticos que cambian cómo habla Claude o que se
     ejecutan en cada acción) y los servidores MCP;
   - lo que es para otras herramientas (Cursor, Codex, Gemini...), la
@@ -26,7 +26,8 @@ import shutil
 import subprocess
 import sys
 
-DESTINO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude", "skills")
+CLAUDE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".claude")
+DESTINO = os.path.join(CLAUDE_DIR, "skills")
 
 # Claves del manifiesto que activan cosas automáticas: se quitan siempre.
 CLAVES_FUERA = {"hooks", "mcpServers", "lspServers", "outputStyles", "monitors", "settings", "icon", "logo", "types",
@@ -38,10 +39,14 @@ IGNORAR = shutil.ignore_patterns(".git", "node_modules", "__pycache__", "*.pyc",
 # copiar: (origen, destino) relativos a la raíz; "@repo/..." es relativo al repositorio.
 # skills/commands/agents: rutas del manifiesto (None = las del manifiesto original o las de por defecto).
 # reescribir: (texto, sustituto) en los .md del paquete.
+# reglas: carpetas de rules/ del repositorio que se copian en .claude/rules/<paquete>/. Un plugin no puede
+#   instalar reglas, así que van aparte. Claude las carga siempre (common) o al tocar archivos de ese
+#   lenguaje (las que llevan "paths:" en la cabecera).
 PAQUETES = {
     "superpowers": dict(repo="obra/superpowers", copiar=["skills", "LICENSE"]),
     "mattpocock-skills": dict(repo="mattpocock/skills", copiar=["skills", "LICENSE"]),
-    "ecc": dict(repo="affaan-m/ecc", copiar=["skills", "commands", "agents", "LICENSE"]),
+    "ecc": dict(repo="affaan-m/ecc", copiar=["skills", "commands", "agents", "LICENSE"],
+                reglas=["common", "csharp", "python", "web", "typescript"]),
     "andrej-karpathy-skills": dict(repo="multica-ai/andrej-karpathy-skills", copiar=["skills"]),
     "ponytail": dict(repo="dietrichgebert/ponytail", copiar=["skills", "LICENSE"], skills="./skills"),
     "agent-skills": dict(
@@ -239,6 +244,16 @@ def instalar(nombre, cfg, origen_base):
         f.write(f"# Origen\n\nCopiado de https://github.com/{cfg['repo']} (commit `{commit}`) con "
                 "`scripts/instalar_skills_externas.py`.\n\nSe han quitado los hooks, los servidores MCP y lo que es "
                 "para otras herramientas. La licencia original está en este paquete.\n")
+        if cfg.get("reglas"):
+            f.write(f"\nSus reglas ({', '.join(cfg['reglas'])}) están en `.claude/rules/{nombre}/`.\n")
+
+    if cfg.get("reglas"):
+        destino_reglas = os.path.join(CLAUDE_DIR, "rules", nombre)
+        if os.path.exists(destino_reglas):
+            shutil.rmtree(destino_reglas)
+        for pack in cfg["reglas"]:
+            if not copiar(os.path.join(repo, "rules", pack), os.path.join(destino_reglas, pack), set()):
+                print(f"  · {nombre}: no existe rules/{pack} (se omite)")
     return True
 
 

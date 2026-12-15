@@ -28,6 +28,8 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 
 Cuando una skill propia y una externa encajen en la misma tarea, usa la propia: está adaptada a la normativa y al trabajo de este repositorio.
 
+Las reglas de ECC (`.claude/rules/ecc/`) son estándares generales de código. Si chocan con este archivo o con una skill propia, manda lo de aquí. Por ejemplo, en AutoCAD .NET los objetos se modifican dentro de una transacción aunque ECC pida inmutabilidad.
+
 Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
 
 Para todo lo administrativo, legal, fiscal y económico con administraciones (licitaciones y contratos menores con ayuntamientos, facturas a la Administración —FACe, DIR3, Verifactu—, reclamación de pagos e intereses de demora, Hacienda o Hacienda Foral de Navarra, Seguridad Social, recaudación e inspección, consumo y cadena alimentaria), delega en el subagente **`asesor-administrativo`**. Su conocimiento está en la skill `plugins/asesor-administrativo/skills/asesor-administrativo/` (ver `asesoria/README.md`).

@@ -19,6 +19,7 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/impeccable/` | Skill externa de diseño frontend ([Impeccable](https://github.com/pbakaus/impeccable), de Paul Bakaus, Apache 2.0). Un comando `/impeccable` con subcomandos: `init`, `shape`, `critique`, `audit`, `polish`, `layout`, `typeset`, `colorize`, `animate`… Su motor (un binario) se descarga solo la primera vez en `~/.impeccable/bin/` desde GitHub |
 | `agents/impeccable-*.md` | Subagentes de Impeccable (revisión final, movimiento, documentación, recursos gráficos, ediciones manuales) |
 | `skills/<paquete>/` (29 carpetas) | Skills externas de terceros instaladas como plugins de proyecto. Ver [Skills externas](#skills-externas) |
+| `rules/ecc/` | Reglas de código de ECC (en inglés). Las de `common/` se cargan en cada sesión; las de `csharp/`, `python/`, `web/` y `typescript/`, solo al tocar archivos de ese tipo. Ver [Skills externas](#skills-externas) |
 | `settings.json` | Hooks de Impeccable: revisan el diseño de los archivos de interfaz que se editan (tras cada edición y al terminar). En los archivos que no son de interfaz no hacen nada |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
 | `agents/asesor-administrativo.md` | Subagente asesor administrativo, legal y económico (contratación con ayuntamientos, facturación, cobros, Hacienda, Seguridad Social). Lee la skill de `../plugins/asesor-administrativo/`; ver `../asesoria/README.md` |
@@ -35,17 +36,19 @@ No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUD
 
 **Instaladas sin "modos" automáticos.** Se han quitado todos los hooks y servidores MCP: ninguna se activa sola ni se ejecuta en cada acción. Claude las usa cuando la tarea encaja o cuando las pides por su nombre. Por eso caveman, ponytail e i-have-adhd no cambian cómo habla Claude salvo que las invoques (`/caveman`, `/ponytail`…).
 
-**Coste.** Las descripciones de todas ocupan unos 97.000 tokens en cada sesión (solo `ecc`, unos 50.000). Si notas a Claude más lento o que elige mal las skills, desactiva los paquetes que no uses, por ejemplo:
+**Coste.** Las descripciones de todas ocupan unos 97.000 tokens en cada sesión (solo `ecc`, unos 50.000), más unos 5.000 de las reglas generales de ECC. Si notas a Claude más lento o que elige mal las skills, desactiva los paquetes que no uses, por ejemplo:
 ```bash
 claude plugin disable ecc@skills-dir --scope project      # se guarda en .claude/settings.json
 claude plugin enable ecc@skills-dir --scope project       # para volver a activarlo
 ```
 
+**Reglas de ECC.** Un plugin no puede instalar reglas, así que las de ECC están aparte, en `rules/ecc/`: `common/` (revisión de código, seguridad, pruebas, git, estilo) se carga en cada sesión, y `csharp/`, `python/`, `web/` y `typescript/` solo cuando se trabaja con archivos de ese tipo. Si chocan con `CLAUDE.md` o con una skill propia, manda lo propio (lo dice `CLAUDE.md`). Desactivar el plugin `ecc` no las quita: para eso, borra `rules/ecc/` o la carpeta del lenguaje que sobre. Para añadir otro lenguaje (hay `rules/java`, `rules/react`, `rules/php`…), añádelo a `reglas` de `ecc` en `scripts/instalar_skills_externas.py` y vuelve a instalar `ecc`.
+
 | Paquete (prefijo) | Origen | Para qué | Para que funcione del todo |
 |---|---|---|---|
 | `superpowers` | obra/superpowers | Método de desarrollo: lluvia de ideas, planes, TDD, depuración, revisión de código | Sin su hook de arranque: pídelas por su nombre |
 | `mattpocock-skills` | mattpocock/skills | Ingeniería de software: diagnóstico de errores, triage, arquitectura del código | — |
-| `ecc` | affaan-m/ECC | Everything Claude Code: 427 skills y comandos y 72 agentes de desarrollo | — (es el más pesado) |
+| `ecc` | affaan-m/ECC | Everything Claude Code: 427 skills y comandos, 72 agentes de desarrollo y sus reglas de código (`rules/ecc/`) | Completo salvo sus hooks (unos 30 automatismos). Es el más pesado |
 | `andrej-karpathy-skills` | multica-ai/andrej-karpathy-skills | Pautas de Karpathy para programar con IA: simplicidad y cambios mínimos | Licencia MIT según su `plugin.json` (el repo no trae archivo LICENSE) |
 | `ponytail` | DietrichGebert/ponytail | Modo "senior perezoso": el código mínimo que funciona | No se activa solo: `/ponytail` |
 | `agent-skills` | addyosmani/agent-skills | Ingeniería web (rendimiento, accesibilidad, pruebas…) y 5 agentes | — |
