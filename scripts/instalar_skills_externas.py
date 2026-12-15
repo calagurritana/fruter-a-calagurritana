@@ -9,7 +9,7 @@ entre sí ni con las skills propias del repositorio.
 Solo se copia lo que Claude usa cuando se le pide (skills, comandos y agentes)
 y la licencia; en ECC, también sus reglas (en `.claude/rules/ecc/`). Se dejan fuera, a propósito:
   - los hooks (modos automáticos que cambian cómo habla Claude o que se
-    ejecutan en cada acción) y los servidores MCP;
+    ejecutan en cada acción) y los servidores MCP, salvo en ECC, que va completo;
   - lo que es para otras herramientas (Cursor, Codex, Gemini...), la
     documentación, los tests y los ejemplos.
 
@@ -39,13 +39,21 @@ IGNORAR = shutil.ignore_patterns(".git", "node_modules", "__pycache__", "*.pyc",
 # copiar: (origen, destino) relativos a la raíz; "@repo/..." es relativo al repositorio.
 # skills/commands/agents: rutas del manifiesto (None = las del manifiesto original o las de por defecto).
 # reescribir: (texto, sustituto) en los .md del paquete.
+# con_hooks: conserva hooks/ y .mcp.json (por defecto se quitan).
+# archivos: {ruta: contenido JSON} que se escriben dentro del paquete.
 # reglas: carpetas de rules/ del repositorio que se copian en .claude/rules/<paquete>/. Un plugin no puede
 #   instalar reglas, así que van aparte. Claude las carga siempre (common) o al tocar archivos de ese
 #   lenguaje (las que llevan "paths:" en la cabecera).
 PAQUETES = {
     "superpowers": dict(repo="obra/superpowers", copiar=["skills", "LICENSE"]),
     "mattpocock-skills": dict(repo="mattpocock/skills", copiar=["skills", "LICENSE"]),
-    "ecc": dict(repo="affaan-m/ecc", copiar=["skills", "commands", "agents", "LICENSE"],
+    # ECC va completo: también sus hooks, los scripts que usan y su servidor MCP (chrome-devtools). El perfil
+    # de los hooks (minimal, standard o strict; strict = todos) va en ecc/setup.json, dentro del paquete.
+    "ecc": dict(repo="affaan-m/ecc",
+                copiar=["skills", "commands", "agents", "LICENSE", "hooks", "scripts", "schemas", "config",
+                        "package.json", "VERSION", ".mcp.json"],
+                sin=["hooks/antigravity-hooks.json", "hooks/codex-hooks.json", "hooks/qoder-hooks.json", "hooks/hermes"],
+                con_hooks=True, archivos={"ecc/setup.json": {"hooks": {"enabled": True, "profile": "strict"}}},
                 reglas=["common", "csharp", "python", "web", "typescript"]),
     "andrej-karpathy-skills": dict(repo="multica-ai/andrej-karpathy-skills", copiar=["skills"]),
     "ponytail": dict(repo="dietrichgebert/ponytail", copiar=["skills", "LICENSE"], skills="./skills"),
@@ -223,13 +231,19 @@ def instalar(nombre, cfg, origen_base):
         json.dump(man, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
-    # Las carpetas de hooks y los .mcp.json se cargarían solos: fuera.
-    for n in ("hooks", ".mcp.json"):
+    # Las carpetas de hooks y los .mcp.json se cargarían solos: fuera, salvo en los paquetes con_hooks.
+    for n in () if cfg.get("con_hooks") else ("hooks", ".mcp.json"):
         ruta = os.path.join(destino, n)
         if os.path.isdir(ruta):
             shutil.rmtree(ruta)
         elif os.path.exists(ruta):
             os.remove(ruta)
+
+    for ruta, contenido in cfg.get("archivos", {}).items():
+        os.makedirs(os.path.dirname(os.path.join(destino, ruta)), exist_ok=True)
+        with open(os.path.join(destino, ruta), "w", encoding="utf-8") as f:
+            json.dump(contenido, f, ensure_ascii=False, indent=2)
+            f.write("\n")
 
     for viejo, nuevo in cfg.get("reescribir", []):
         for actual, _, archivos in os.walk(destino):
@@ -242,8 +256,13 @@ def instalar(nombre, cfg, origen_base):
 
     with open(os.path.join(destino, "ORIGEN.md"), "w", encoding="utf-8") as f:
         f.write(f"# Origen\n\nCopiado de https://github.com/{cfg['repo']} (commit `{commit}`) con "
-                "`scripts/instalar_skills_externas.py`.\n\nSe han quitado los hooks, los servidores MCP y lo que es "
-                "para otras herramientas. La licencia original está en este paquete.\n")
+                "`scripts/instalar_skills_externas.py`.\n\n")
+        if cfg.get("con_hooks"):
+            f.write("Instalado completo, con sus hooks y su servidor MCP. Se ha quitado lo que es para otras "
+                    "herramientas. La licencia original está en este paquete.\n")
+        else:
+            f.write("Se han quitado los hooks, los servidores MCP y lo que es para otras herramientas. La licencia "
+                    "original está en este paquete.\n")
         if cfg.get("reglas"):
             f.write(f"\nSus reglas ({', '.join(cfg['reglas'])}) están en `.claude/rules/{nombre}/`.\n")
 

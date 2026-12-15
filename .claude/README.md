@@ -34,7 +34,7 @@ No hay que hacer nada: al abrir Claude Code en este repositorio se cargan `CLAUD
 
 29 colecciones de skills de GitHub (diciembre de 2026). Cada una está en `skills/<paquete>/` con su `.claude-plugin/plugin.json`, y Claude Code la carga como plugin `<paquete>@skills-dir`. Sus skills llevan el nombre del paquete delante (`superpowers:brainstorming`, `gsd:help`…), así que no chocan entre sí ni con las skills propias.
 
-**Instaladas sin "modos" automáticos.** Se han quitado todos los hooks y servidores MCP: ninguna se activa sola ni se ejecuta en cada acción. Claude las usa cuando la tarea encaja o cuando las pides por su nombre. Por eso caveman, ponytail e i-have-adhd no cambian cómo habla Claude salvo que las invoques (`/caveman`, `/ponytail`…).
+**Instaladas sin "modos" automáticos, salvo ECC.** A las otras 28 se les han quitado los hooks y servidores MCP: ninguna se activa sola ni se ejecuta en cada acción. Claude las usa cuando la tarea encaja o cuando las pides por su nombre. Por eso caveman, ponytail e i-have-adhd no cambian cómo habla Claude salvo que las invoques (`/caveman`, `/ponytail`…).
 
 **Coste.** Las descripciones de todas ocupan unos 97.000 tokens en cada sesión (solo `ecc`, unos 50.000), más unos 5.000 de las reglas generales de ECC. Si notas a Claude más lento o que elige mal las skills, desactiva los paquetes que no uses, por ejemplo:
 ```bash
@@ -42,13 +42,31 @@ claude plugin disable ecc@skills-dir --scope project      # se guarda en .claude
 claude plugin enable ecc@skills-dir --scope project       # para volver a activarlo
 ```
 
+**ECC completo.** ECC sí lleva sus 28 hooks, con el perfil `strict` (todos activos), y su servidor MCP `chrome-devtools`. Lo más visible:
+- **Fact-Forcing Gate**: antes del primer comando o de crear o editar un archivo, frena a Claude y le pide datos (qué hay ya, dónde se usa, por qué hace falta). Después le deja seguir.
+- Avisos y comprobaciones: revisar antes de un `git push`, calidad de los mensajes de commit, protección de archivos de configuración, formato y comprobación de tipos al terminar, `console.log` olvidados.
+- Registro de la sesión: comandos, coste, métricas y un resumen al cerrar. Se guarda en `~/.claude/` (no en el repositorio).
+
+Necesitan Node, y el servidor MCP necesita Chrome para usar sus herramientas. Para cambiar el perfil, edita `skills/ecc/ecc/setup.json`: `"profile"` puede ser `minimal`, `standard` o `strict`, y `"enabled": false` apaga todos los hooks de ECC.
+
+**Dónde cargan.** En Claude Code en tu ordenador (terminal, app de escritorio, VS Code), las 29 cargan al aceptar que confías en la carpeta del proyecto. En las sesiones en la nube (claude.ai/code y la app del móvil), Claude Code no carga los plugins del proyecto. Por eso el entorno de la nube tiene este script de preparación, que los copia a `~/.claude/skills/` al arrancar cada sesión:
+```bash
+if [ -d fruter-a-calagurritana/.claude/skills ]; then
+  mkdir -p "${HOME:-/root}/.claude/skills"
+  for d in fruter-a-calagurritana/.claude/skills/*/; do
+    if [ -f "${d}.claude-plugin/plugin.json" ]; then cp -r "${d%/}" "${HOME:-/root}/.claude/skills/"; fi
+  done
+fi
+```
+`CLAUDE.md`, las reglas, las skills propias y los agentes cargan en los dos sitios sin hacer nada.
+
 **Reglas de ECC.** Un plugin no puede instalar reglas, así que las de ECC están aparte, en `rules/ecc/`: `common/` (revisión de código, seguridad, pruebas, git, estilo) se carga en cada sesión, y `csharp/`, `python/`, `web/` y `typescript/` solo cuando se trabaja con archivos de ese tipo. Si chocan con `CLAUDE.md` o con una skill propia, manda lo propio (lo dice `CLAUDE.md`). Desactivar el plugin `ecc` no las quita: para eso, borra `rules/ecc/` o la carpeta del lenguaje que sobre. Para añadir otro lenguaje (hay `rules/java`, `rules/react`, `rules/php`…), añádelo a `reglas` de `ecc` en `scripts/instalar_skills_externas.py` y vuelve a instalar `ecc`.
 
 | Paquete (prefijo) | Origen | Para qué | Para que funcione del todo |
 |---|---|---|---|
 | `superpowers` | obra/superpowers | Método de desarrollo: lluvia de ideas, planes, TDD, depuración, revisión de código | Sin su hook de arranque: pídelas por su nombre |
 | `mattpocock-skills` | mattpocock/skills | Ingeniería de software: diagnóstico de errores, triage, arquitectura del código | — |
-| `ecc` | affaan-m/ECC | Everything Claude Code: 427 skills y comandos, 72 agentes de desarrollo y sus reglas de código (`rules/ecc/`) | Completo salvo sus hooks (unos 30 automatismos). Es el más pesado |
+| `ecc` | affaan-m/ECC | Everything Claude Code: 427 skills y comandos, 72 agentes de desarrollo, sus reglas de código (`rules/ecc/`), 28 hooks y un servidor MCP | Completo, con perfil `strict`. Node para los hooks y Chrome para el MCP. Es el más pesado |
 | `andrej-karpathy-skills` | multica-ai/andrej-karpathy-skills | Pautas de Karpathy para programar con IA: simplicidad y cambios mínimos | Licencia MIT según su `plugin.json` (el repo no trae archivo LICENSE) |
 | `ponytail` | DietrichGebert/ponytail | Modo "senior perezoso": el código mínimo que funciona | No se activa solo: `/ponytail` |
 | `agent-skills` | addyosmani/agent-skills | Ingeniería web (rendimiento, accesibilidad, pruebas…) y 5 agentes | — |
