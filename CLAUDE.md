@@ -23,8 +23,11 @@ Usa los skills de `.claude/skills/` cuando la tarea encaje:
 | `presupuestos-obra` | Dimensionamiento, mediciones, presupuestos (PEM a total), certificaciones, facturación, plazos de obra (camino crítico, Gantt) y tiempo u honorarios de redacción. Tiene el script `scripts/presupuesto.py` |
 | `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
+| `gestion-correo` | Correo electrónico (Gmail): resumen, avisos, pendientes de respuesta, buscar, borradores de respuesta, plazos, phishing y limpieza |
 
 Para revisar un diseño (de software o de edificio) antes de darlo por bueno, usa el subagente `revisor-arquitectura`.
+
+Para todo lo del **correo electrónico** (resúmenes, qué ha llegado, qué está pendiente, responder, buscar, limpiar), delega en el subagente **`gestor-correo`**, que sigue la skill `gestion-correo`. El resumen de cada mañana y los avisos de correo importante son tareas programadas: ver `.claude/skills/gestion-correo/tareas-programadas.md`.
 
 Para todo lo administrativo, legal, fiscal y económico con administraciones (licitaciones y contratos menores con ayuntamientos, facturas a la Administración —FACe, DIR3, Verifactu—, reclamación de pagos e intereses de demora, Hacienda o Hacienda Foral de Navarra, Seguridad Social, recaudación e inspección, consumo y cadena alimentaria), delega en el subagente **`asesor-administrativo`**. Su conocimiento está en la skill `plugins/asesor-administrativo/skills/asesor-administrativo/` (ver `asesoria/README.md`).
 

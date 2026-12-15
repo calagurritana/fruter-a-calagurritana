@@ -16,6 +16,8 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/ingenieria-civil-urbanizacion/` | Proyectos de urbanización y obra civil: viario, accesibilidad, firmes, redes, carreteras, estructuras, LCSP |
 | `skills/presupuestos-obra/` | Dimensionamiento, mediciones, presupuestos, certificaciones, facturación (IVA, factura electrónica, Verifactu), plazos de obra y honorarios de redacción. Incluye `scripts/presupuesto.py`, que calcula presupuesto, certificación y plazo (camino crítico y Gantt) y exporta a Excel |
 | `skills/autocad-dotnet/` | Plugins de AutoCAD en C# (AutoCAD Code Pack) y AutoLISP, con ejemplos de cuadro de superficies |
+| `skills/gestion-correo/` | Gestión del correo (Gmail): clasificación, resumen diario, avisos de correo importante, pendientes de respuesta, borradores, plazos, phishing y limpieza. `tareas-programadas.md` explica las tareas del resumen de la mañana y los avisos |
+| `agents/gestor-correo.md` | Subagente que gestiona el correo siguiendo la skill `gestion-correo`. Prepara borradores, pero nunca envía, borra ni archiva sin confirmación |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
 | `agents/asesor-administrativo.md` | Subagente asesor administrativo, legal y económico (contratación con ayuntamientos, facturación, cobros, Hacienda, Seguridad Social). Lee la skill de `../plugins/asesor-administrativo/`; ver `../asesoria/README.md` |
 
