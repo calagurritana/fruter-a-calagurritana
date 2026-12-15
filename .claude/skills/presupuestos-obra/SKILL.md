@@ -17,6 +17,8 @@ Pregunta o identifica:
 
 **Nunca inventes precios unitarios.** Usa una base de precios citada, como BEDEC (ITeC), el Generador de precios de CYPE, la BCCA de Andalucía, la base del IVE, la base "Precio Centro" de Guadalajara u otra autonómica; o bien ofertas o históricos del usuario. Si no hay datos, deja el precio en blanco o márcalo como **"precio a confirmar"**.
 
+> Para el presupuesto de compra y contratación directa de una estancia (precio de tienda, enlace y mano de obra de mercado, junto con el plano y el 3D), usa el skill `diseno-interior`. Este skill es para el presupuesto de obra: PEM, GG, BI, certificaciones y plazo.
+
 ## 1. Dimensionamiento
 Hay dos sentidos y conviene distinguirlos:
 - **Predimensionado técnico**, para poder medir antes del cálculo definitivo:

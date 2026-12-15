@@ -23,10 +23,11 @@ Estos skills enseñan a Claude a trabajar como un asistente técnico en España:
 | `legalizacion-tramitacion` | Licencias, declaración responsable, primera ocupación o cédula, obra nueva, Registro y Catastro, obras sin licencia |
 | `ingenieria-civil-urbanizacion` | Viario, accesibilidad del espacio público, firmes, redes de servicios, drenaje, alumbrado, carreteras, obra pública |
 | `presupuestos-obra` | Mediciones, presupuestos, certificaciones, facturación e IVA, plazos de obra (camino crítico, Gantt) y honorarios. Incluye un script que calcula y exporta a Excel |
+| `diseno-interior` | Plano amueblado en DXF, vistas 3D y presupuesto en Excel con precio, tienda y enlace de cada elemento, a partir de las medidas de una estancia |
 | `arquitectura-software` | Diseño de sistemas, apps, webs y APIs, con diagramas y registros de decisión |
 | `autocad-dotnet` | Plugins de AutoCAD en C#/.NET (AutoCAD Code Pack) y AutoLISP |
 
-Puedes instalar todos o solo los que te interesen.
+Puedes instalar todos o solo los que te interesen. Los skills `presupuestos-obra` y `diseno-interior` traen scripts de Python que Claude ejecuta por ti.
 
 ## 2. Instalación en claude.ai
 
@@ -77,6 +78,7 @@ No hace falta nombrarlos: Claude elige el skill cuando la tarea encaja. Si quier
 - "Tengo una ampliación hecha sin licencia hace 8 años en Valencia. ¿Cómo la legalizo?"
 - "Con este CSV de partidas, calcula el presupuesto con GG 13 %, BI 6 % e IVA 10 %, el plazo y el camino crítico, y expórtalo a Excel."
 - "Prepara la certificación n.º 3 a partir de estas mediciones a origen."
+- "Mi dormitorio mide 3 x 3 m, puerta de 90 cm en el centro de la pared izquierda y ventana enfrente: diseña la distribución con cama doble y armario, con plano, vista 3D y presupuesto."
 - "Predimensiona la red de pluviales de esta urbanización con drenaje sostenible."
 - "Escribe un comando de AutoCAD en C# que haga un cuadro de superficies de las polilíneas de la capa A-RECINTO."
 - "Usa el skill problemas-complejos para planificar la app de gestión de mi estudio."

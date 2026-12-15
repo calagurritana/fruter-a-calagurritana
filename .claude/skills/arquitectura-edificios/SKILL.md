@@ -16,7 +16,7 @@ description: Asistente de proyecto arquitectónico de edificios, por defecto en 
   
   El mapa completo está en el skill `normativa-construccion`; la habitabilidad por comunidad, en su archivo `habitabilidad-ccaa.md`.
 - **El CTE está en revisión**: hay un proyecto de modificación de noviembre de 2025, con edificio de cero emisiones, el nuevo DB-HSA, cambios en el DB-SI y alarmas de humo en viviendas. Comprueba si ya se ha publicado antes de justificar un proyecto.
-- **Skills relacionados**: medio ambiente y residuos (`medio-ambiente-construccion`), licencias y legalización (`legalizacion-tramitacion`) y urbanización (`ingenieria-civil-urbanizacion`).
+- **Skills relacionados**: medio ambiente y residuos (`medio-ambiente-construccion`), licencias y legalización (`legalizacion-tramitacion`) urbanización (`ingenieria-civil-urbanizacion`) y diseño interior de una estancia con plano amueblado, 3D y presupuesto (`diseno-interior`).
 - Si el proyecto no está en España, pregunta el país y adapta el marco normativo.
 
 ## Flujo de trabajo

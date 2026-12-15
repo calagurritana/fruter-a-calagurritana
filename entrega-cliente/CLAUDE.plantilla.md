@@ -22,6 +22,7 @@ Usa los skills cuando la tarea encaje:
 | `legalizacion-tramitacion` | Licencias, declaraciones responsables, primera ocupación o cédula, legalización de obras e instalaciones, Registro y Catastro |
 | `ingenieria-civil-urbanizacion` | Proyectos de urbanización, viales, redes de servicios, carreteras, obra pública |
 | `presupuestos-obra` | Dimensionamiento, mediciones, presupuestos (PEM a total), certificaciones, facturación, plazos de obra (camino crítico, Gantt) y tiempo u honorarios de redacción. Tiene el script `scripts/presupuesto.py` |
+| `diseno-interior` | Diseño interior de una estancia a partir de sus medidas: plano amueblado en DXF, vistas 3D y presupuesto en Excel con precio, tienda y enlace de cada elemento, todo desde un JSON (`scripts/estancia.py`) |
 | `arquitectura-software` | Diseñar o reestructurar sistemas, apps, webs, APIs; elegir tecnologías |
 | `autocad-dotnet` | Comandos y automatizaciones de AutoCAD (C# + AutoCAD Code Pack, o AutoLISP) |
 

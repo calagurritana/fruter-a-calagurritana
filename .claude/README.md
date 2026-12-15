@@ -15,6 +15,7 @@ Esta carpeta adapta Claude para trabajar en **arquitectura de edificios con Auto
 | `skills/legalizacion-tramitacion/` | Licencias, declaraciones responsables, primera ocupación o cédula, legalización de obras e instalaciones, obra nueva, Registro y Catastro |
 | `skills/ingenieria-civil-urbanizacion/` | Proyectos de urbanización y obra civil: viario, accesibilidad, firmes, redes, carreteras, estructuras, LCSP |
 | `skills/presupuestos-obra/` | Dimensionamiento, mediciones, presupuestos, certificaciones, facturación (IVA, factura electrónica, Verifactu), plazos de obra y honorarios de redacción. Incluye `scripts/presupuesto.py`, que calcula presupuesto, certificación y plazo (camino crítico y Gantt) y exporta a Excel |
+| `skills/diseno-interior/` | Diseño interior de una estancia: plano amueblado DXF (mm, capas de AutoCAD), vistas 3D y presupuesto en Excel con precios, tiendas y enlaces, generados desde un único JSON con `scripts/estancia.py`. Ejemplo en `ejemplos/dormitorio-3x3.json` |
 | `skills/autocad-dotnet/` | Plugins de AutoCAD en C# (AutoCAD Code Pack) y AutoLISP, con ejemplos de cuadro de superficies |
 | `agents/revisor-arquitectura.md` | Subagente que revisa un diseño y devuelve los problemas por orden de gravedad |
 

@@ -48,6 +48,10 @@ DESCRIPCION_CORTA = {
         "APIs, datos, riesgos, plan por fases y ADR. Úsalo al diseñar o reestructurar un "
         "sistema, app o web."
     ),
+    "diseno-interior": (
+        "Diseño interior de una estancia: plano amueblado DXF, vistas 3D y presupuesto en Excel con "
+        "precio, tienda y enlace de cada elemento. Úsalo cuando den medidas de una habitación."
+    ),
     "autocad-dotnet": (
         "Plugins de AutoCAD en C#/.NET con AutoCAD Code Pack, y AutoLISP: comandos, capas, "
         "bloques, cuadros de superficies y DWG por lotes. Úsalo para programar o depurar "
