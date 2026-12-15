@@ -58,7 +58,7 @@ if [ -d fruter-a-calagurritana/.claude/skills ]; then
   done
 fi
 ```
-`CLAUDE.md`, las reglas, las skills propias y los agentes cargan en los dos sitios sin hacer nada.
+El script del entorno sigue con la instalación de la skill de vídeo (ver [más abajo](#skill-de-vídeos-animados-cartoon-3d-short)). `CLAUDE.md`, las reglas, las skills propias y los agentes cargan en los dos sitios sin hacer nada.
 
 **Reglas de ECC.** Un plugin no puede instalar reglas, así que las de ECC están aparte, en `rules/ecc/`: `common/` (revisión de código, seguridad, pruebas, git, estilo) se carga en cada sesión, y `csharp/`, `python/`, `web/` y `typescript/` solo cuando se trabaja con archivos de ese tipo. Si chocan con `CLAUDE.md` o con una skill propia, manda lo propio (lo dice `CLAUDE.md`). Desactivar el plugin `ecc` no las quita: para eso, borra `rules/ecc/` o la carpeta del lenguaje que sobre. Para añadir otro lenguaje (hay `rules/java`, `rules/react`, `rules/php`…), añádelo a `reglas` de `ecc` en `scripts/instalar_skills_externas.py` y vuelve a instalar `ecc`.
 
@@ -95,6 +95,32 @@ fi
 | `marketing-skills` | coreyhaines31/marketingskills | 53 skills de marketing: SEO, textos, emails, precios, lanzamientos… | — |
 
 **Actualizar o reinstalar.** Clona los repositorios (`git clone --depth 1`) en `<carpeta>/<dueño>/<repo>` y ejecuta `python3 scripts/instalar_skills_externas.py <carpeta> [paquete …]`. Sin nombres de paquete, los reinstala todos. Cada paquete lleva un `ORIGEN.md` con el commit del que se copió y la licencia original.
+
+## Skill de vídeos animados (`cartoon-3d-short`)
+
+Skill externa de [mromidev/claude-animated-shorts](https://github.com/mromidev/claude-animated-shorts) (MIT), en la versión revisada `e3b817b`. Hace cortos verticales de 55–70 s: personajes 2D en un mundo 3D con contornos de tinta, cámaras que se deslizan, voz, música y efectos de sonido sintetizados. Se renderiza con three.js dentro de Remotion, sin generadores de vídeo con IA. Pídela por su nombre: "usa la skill cartoon-3d-short y haz un corto sobre …".
+
+**No está en este repositorio, a propósito.** Trae fotogramas de los vídeos de otro canal, su propio `SKILL.md` pide no publicarlos y este repositorio es público. Se instala donde indica su autor, `~/.claude/skills/cartoon-3d-short/`:
+- **En la nube:** el script de preparación del entorno la descarga en cada sesión, fijada al commit revisado, e instala scipy:
+  ```bash
+  S="${HOME:-/root}/.claude/skills/cartoon-3d-short"
+  REPO=https://github.com/mromidev/claude-animated-shorts.git
+  COMMIT=e3b817b6afc6cd413466d43f11ba31209e034bbf
+  if [ ! -f "$S/SKILL.md" ]; then
+    ( mkdir -p "$S" && cd "$S" && git init -q && git fetch -q --depth 1 "$REPO" "$COMMIT" \
+      && git checkout -q FETCH_HEAD ) || echo "Aviso: no se pudo instalar cartoon-3d-short"
+  fi
+  pip3 install --quiet --break-system-packages scipy || echo "Aviso: no se pudo instalar scipy"
+  ```
+- **En tu ordenador:** `git clone https://github.com/mromidev/claude-animated-shorts.git ~/.claude/skills/cartoon-3d-short` (en Windows, la carpeta es `%USERPROFILE%\.claude\skills\cartoon-3d-short`). Después pide a Claude: "comprueba que tengo Node, Python 3 con numpy, scipy y Pillow, y FFmpeg, e instala lo que falte".
+
+**Requisitos.** Node.js, Python 3 con numpy, scipy y Pillow, y FFmpeg. En la nube ya están: Node 22, Python 3.13 y FFmpeg 6.1. Además:
+- Cada vídeo es un proyecto de Remotion con `@remotion/three`, three.js y postprocessing. Claude lo monta con `npm` al hacer el primer vídeo.
+- Los modelos 3D de Kenney (CC0) van en `public/bridge/kenney/`. Si faltan, la plantilla los salta.
+- Remotion copia `public/` (unos 1,3 GB) en la carpeta temporal en cada render y no lo borra. Usa una carpeta temporal en un disco grande (`REMOTION_TMP`).
+- En la nube no hay tarjeta gráfica: el 3D se dibuja por software y va mucho más lento. En el PC del autor, el render final en 2K va a unos 4 fotogramas por segundo. Para el render final, mejor tu ordenador.
+- Remotion necesita un Chrome. En la nube ya hay un Chromium en `/opt/pw-browsers/`, que se le puede indicar con `--browser-executable` si no puede descargar el suyo (sin probar todavía).
+- La skill trae las reglas de su autor: vídeo solo en inglés, sin subtítulos, voz en un tono y exportación en 2K vertical. Si quieres otra cosa, por ejemplo el vídeo en español, dilo al pedirlo.
 
 ## Uso en claude.ai (chat)
 1. Comprime cada carpeta de `skills/` que tenga un `SKILL.md` directamente dentro en su propio `.zip`, con la carpeta dentro. Por ejemplo, `arquitectura-edificios.zip` debe contener `arquitectura-edificios/SKILL.md`. Los paquetes externos (carpetas con `.claude-plugin/`) son plugins de Claude Code y no se suben así. Desde la raíz del repositorio:
