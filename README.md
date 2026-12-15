@@ -8,6 +8,10 @@ Repositorio personal de Aymane Isfi.
   la Administración, cobros e intereses de demora, Hacienda, Seguridad Social,
   consumo y cadena alimentaria (normativa UE, estatal, La Rioja y Navarra).
   Más detalles en [`asesoria/README.md`](asesoria/README.md).
+- `.claude/skills/gestion-correo/` y `.claude/agents/gestor-correo.md` —
+  **gestor del correo** (Gmail): resumen cada mañana, avisos cuando llega algo
+  importante, pendientes de respuesta y borradores. Para la app de Claude:
+  [`dist/gestion-correo.zip`](dist/gestion-correo.zip).
 - `.claude/` — configuración de Claude para arquitectura, construcción,
   urbanización, ingeniería civil, software y AutoCAD (ver abajo).
 
