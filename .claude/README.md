@@ -120,7 +120,14 @@ Skill externa de [mromidev/claude-animated-shorts](https://github.com/mromidev/c
 - Remotion copia `public/` (unos 1,3 GB) en la carpeta temporal en cada render y no lo borra. Usa una carpeta temporal en un disco grande (`REMOTION_TMP`).
 - En la nube no hay tarjeta gráfica: el 3D se dibuja por software y va mucho más lento. En el PC del autor, el render final en 2K va a unos 4 fotogramas por segundo. Para el render final, mejor tu ordenador.
 - Remotion necesita un Chrome. En la nube ya hay un Chromium en `/opt/pw-browsers/`, que se le puede indicar con `--browser-executable` si no puede descargar el suyo (sin probar todavía).
-- La skill trae las reglas de su autor: vídeo solo en inglés, sin subtítulos, voz en un tono y exportación en 2K vertical. Si quieres otra cosa, por ejemplo el vídeo en español, dilo al pedirlo.
+- La skill trae las reglas de su autor: vídeo solo en inglés, sin subtítulos, voz en un tono y exportación en 2K vertical. En este repositorio, `CLAUDE.md` cambia dos: la narración va en español y con tu voz.
+
+**Tu voz en los vídeos.** Claude narra con un clon de tu voz en ElevenLabs. El clon se crea una sola vez, desde la web o la app de ElevenLabs (Claude no puede grabarte ni crear el clon con su conector):
+1. Graba 1–2 minutos hablando tú solo, sin música ni ruido, con el tono que quieras en los vídeos.
+2. En ElevenLabs: *Voices* → *Add a new voice* → *Instant Voice Clone*. Sube la grabación o grábala ahí si te lo ofrece.
+3. Llámala **Mi voz**: Claude la busca por ese nombre.
+
+La clonación necesita un plan de pago que la incluya; compruébalo en tu cuenta. Cada vídeo gasta créditos en la voz y en la transcripción. Después Claude genera `voice/voice.wav` con tu clon, saca los tiempos de cada palabra con la transcripción de ElevenLabs y los pasa al formato de la skill con `scripts/palabras_elevenlabs.py`. Los pasos exactos están en `CLAUDE.md`.
 
 ## Uso en claude.ai (chat)
 1. Comprime cada carpeta de `skills/` que tenga un `SKILL.md` directamente dentro en su propio `.zip`, con la carpeta dentro. Por ejemplo, `arquitectura-edificios.zip` debe contener `arquitectura-edificios/SKILL.md`. Los paquetes externos (carpetas con `.claude-plugin/`) son plugins de Claude Code y no se suben así. Desde la raíz del repositorio:

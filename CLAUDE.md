@@ -52,6 +52,17 @@ Para todo lo administrativo, legal, fiscal y económico con administraciones (li
 - **No inventes precios.** Usa una base de precios citada (con su año) o datos del usuario; si faltan, marca "precio a confirmar". Los importes se calculan con un script o una hoja de cálculo, no de cabeza.
 - Prefiere la solución más simple que cumpla los requisitos; justifica cualquier complejidad extra.
 
+## Vídeos con `cartoon-3d-short`: voz y idioma
+Estas reglas mandan sobre las del autor de la skill:
+- **Narración en español** (en lugar de "English only"). El ritmo de ~3,7 palabras/s es para inglés: mide el de la voz generada y ajusta el guion a 55–70 s.
+- **La voz es la del usuario**, clonada en ElevenLabs con el nombre "Mi voz". Búscala con `creative_list_voices`; si no está, no uses otra: pide al usuario que la cree (ver `.claude/README.md`).
+- **Pasos de la voz** (gastan créditos de ElevenLabs; no repitas una generación para reintentar):
+  1. `creative_create_flow`, y usa ese `flow_id` en todo lo siguiente.
+  2. `creative_generate_speech` con el guion, `voice_id` de "Mi voz" y `generations_count` 1. Modelo `eleven_v4`; si no se parece a su voz, prueba `eleven_multilingual_v2`.
+  3. Descarga el audio y conviértelo: `ffmpeg -i voz.mp3 -ar 48000 -ac 1 -c:a pcm_s24le voice/voice.wav` (el mezclador exige 48 kHz).
+  4. `creative_transcribe_audio` con `connect_from` en el nodo de la voz. Guarda la transcripción y conviértela: `python3 scripts/palabras_elevenlabs.py transcripcion.json voice/words.json`.
+  5. Revisa a mano los tiempos de `words.json`, como pide la skill.
+
 ## Contenido del repositorio
 - `index.html`: página personal (HTML estático).
 - `.claude/`: configuración de Claude (skills y agentes). Ver `.claude/README.md`.
