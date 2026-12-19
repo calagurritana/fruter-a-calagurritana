@@ -128,6 +128,10 @@
   <label class="fila"><span>Modo prueba<small>Toca el mapa para simular que estás ahí</small></span>
     <input id="cfg-prueba" type="checkbox"></label>
 
+  <h3>Ubicación</h3>
+  <button id="btn-diag" type="button" class="sec">Comprobar mi ubicación</button>
+  <p id="diag" class="nota" aria-live="polite"></p>
+
   <h3>Versión</h3>
   <p class="nota">Versión de la app: <b id="version"></b>. Con cobertura se actualiza sola al abrirla.</p>
 
@@ -143,6 +147,7 @@
     <h2>Coto LR-10222 · Miralbueno</h2>
     <p>El mapa sigue tu posición y te avisa con pitidos y voz (y vibración en Android) cuando te acercas al límite del coto, cuando sales de él y cuando entras en una mancha de caza mayor.</p>
     <p class="nota" id="bienvenida-precision"></p>
+    <p><b>Pulsa «Empezar»</b> y elige <b>Permitir</b> cuando te pida la ubicación.</p>
     <p class="nota">Con <b>Grupo</b> veis a los amigos en el mapa y os mandáis avisos (pieza abatida, perro suelto, necesito ayuda…).</p>
     <p class="nota">Mantén la pantalla encendida: con el móvil bloqueado el navegador no lee el GPS.</p>
     <div class="consejo-iphone" hidden>
@@ -163,6 +168,30 @@
   <span id="bol-detalle"></span>
   <span id="bol-grupo"></span>
   <small>Pantalla negra para ahorrar batería: sigue avisando.<br>Mantén pulsado 2 segundos para salir.</small>
+</div>
+
+<div id="sin-permiso" class="modal" hidden>
+  <div class="hoja">
+    <h2>La app no puede ver tu ubicación</h2>
+    <div class="consejo-iphone" hidden>
+      <p>El iPhone no le da permiso. Para arreglarlo:</p>
+      <ol>
+        <li>Ajustes del iPhone › <b>Privacidad y seguridad › Localización</b>: que esté <b>activada</b>.</li>
+        <li>En esa misma pantalla, baja hasta <b>Sitios web de Safari</b>: elige <b>«Mientras se usa la app»</b> y activa <b>Ubicación exacta</b>.</li>
+        <li>Si la abres en Safari: toca el botón de la izquierda de la barra de direcciones (<b>aA</b>) › <b>Ajustes del sitio web</b> › Ubicación › <b>Permitir</b>.</li>
+        <li>Cierra la app del todo, vuelve a abrirla, pulsa <b>Empezar</b> y elige <b>Permitir</b>.</li>
+      </ol>
+    </div>
+    <div class="consejo-otros">
+      <p>El móvil no le da permiso. Para arreglarlo:</p>
+      <ol>
+        <li>Activa la <b>Ubicación</b> del móvil (y la ubicación precisa).</li>
+        <li>En el navegador: candado o icono junto a la dirección › Permisos › <b>Ubicación › Permitir</b>.</li>
+        <li>Vuelve a pulsar <b>Empezar</b> y elige <b>Permitir</b>.</li>
+      </ol>
+    </div>
+    <button id="btn-permiso-ok" type="button" class="principal">Entendido</button>
+  </div>
 </div>
 
 <div id="mensaje" role="status" aria-live="polite" hidden></div>

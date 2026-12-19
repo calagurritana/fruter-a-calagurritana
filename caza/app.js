@@ -5,10 +5,16 @@
 {
   const $ = (id) => document.getElementById(id);
   const DATOS_URL = 'datos/coto-lr10222.geojson';
-  const VERSION_APP = '5 (19-12-2026)';
+  const VERSION_APP = '6 (19-12-2026)';
   let recargaPendiente = false;
   const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ES_IOS) document.querySelectorAll('.consejo-iphone').forEach((e) => { e.hidden = false; });
+  if (ES_IOS) {
+    document.querySelectorAll('.consejo-iphone').forEach((e) => { e.hidden = false; });
+    document.querySelectorAll('.consejo-otros').forEach((e) => { e.hidden = true; });
+  }
+  const AYUDA_EXACTA = ES_IOS
+    ? 'Tu iPhone da una ubicación aproximada: activa «Ubicación exacta» en Ajustes › Privacidad y seguridad › Localización › Sitios web de Safari.'
+    : 'El móvil da una ubicación aproximada: activa la ubicación precisa en sus ajustes.';
   const PREFIJO = 'cotoMiralbueno.v1.';
 
   // ---------- Preferencias (localStorage puede no estar disponible) ----------
@@ -544,7 +550,9 @@
       circuloPrecision.setLatLng([lat, lon]).setRadius(acc);
       if (!mapa.hasLayer(marcador)) { circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
       $('est-gps').textContent = `GPS ±${Math.round(acc)} m`;
-      if (!ultimaPos || Date.now() - ultimoFix > GPS.SONDEO_MS) pintarEstado('espera', 'GPS impreciso', `Error de ±${Math.round(acc)} m: esperando mejor señal. Sal a cielo abierto.`);
+      if (!ultimaPos || Date.now() - ultimoFix > GPS.SONDEO_MS) {
+        pintarEstado('espera', 'GPS impreciso', acc > 1000 ? AYUDA_EXACTA : `Error de ±${Math.round(acc)} m: esperando mejor señal. Sal a cielo abierto.`);
+      }
       return;
     }
     if (ref) {
@@ -631,7 +639,10 @@
     seguimiento = navigator.geolocation.watchPosition(
       alRecibirFix,
       (e) => {
-        if (e.code === 1) { mensaje('Sin permiso de ubicación. Actívalo para esta web en los ajustes del navegador (ubicación precisa).'); parar(); }
+        if (e.code === 1) { parar(); $('sin-permiso').hidden = false; return; }
+        if (ultimaPos) return;
+        if (e.code === 2) pintarEstado('espera', 'Ubicación no disponible', 'Activa la Localización del móvil y sal a cielo abierto.');
+        else pintarEstado('espera', 'Buscando GPS…', 'Tarda más de lo normal: sal a cielo abierto y espera un poco.');
       },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 },
     );
@@ -801,6 +812,32 @@
     cargarDatos().then(() => mensaje('Vuelves a usar el límite incluido.')).catch((err) => mensaje(err.message));
   });
   $('btn-entendido').addEventListener('click', () => { $('bienvenida').hidden = true; guardado.escribir('bienvenida', true); });
+  $('btn-permiso-ok').addEventListener('click', () => { $('sin-permiso').hidden = true; });
+
+  // Comprobación de la ubicación (para saber qué falla)
+  const PERMISOS = { granted: 'concedido', denied: 'denegado', prompt: 'sin decidir todavía' };
+  const ERRORES_GPS = { 1: 'sin permiso', 2: 'ubicación no disponible', 3: 'tiempo agotado' };
+  async function permisoUbicacion() {
+    try { return (await navigator.permissions.query({ name: 'geolocation' })).state; } catch { return 'desconocido'; }
+  }
+  $('btn-diag').addEventListener('click', async () => {
+    const out = $('diag');
+    if (!('geolocation' in navigator)) { out.textContent = 'Este navegador no da la ubicación.'; return; }
+    if (!window.isSecureContext) { out.textContent = 'Abre la app con la dirección https://, si no el móvil no da la ubicación.'; return; }
+    out.textContent = 'Comprobando… (si te pregunta, elige Permitir)';
+    const permiso = await permisoUbicacion();
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const a = Math.round(p.coords.accuracy);
+        out.textContent = `Permiso: ${PERMISOS[permiso] || permiso}. Ubicación recibida, con error de ±${a} m.` + (a > 1000 ? ' ' + AYUDA_EXACTA : a > 100 ? ' Es poco precisa: sal a cielo abierto.' : ' Todo bien: pulsa «Empezar».');
+      },
+      (e) => {
+        out.textContent = `Permiso: ${PERMISOS[permiso] || permiso}. Error ${e.code}: ${ERRORES_GPS[e.code] || e.message}.`;
+        if (e.code === 1) $('sin-permiso').hidden = false;
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  });
 
   // Lo que usa grupo.js (amigos en el mapa y avisos al grupo)
   window.coto = {
@@ -813,8 +850,20 @@
     avisoBolsillo: (texto) => { $('bol-grupo').textContent = texto || ''; },
   };
 
+  function mostrarDondeEstoy() {
+    permisoUbicacion().then((st) => {
+      if (st !== 'granted') return;
+      navigator.geolocation.getCurrentPosition((p) => {
+        if (seguimiento) return;
+        const { latitude: lat, longitude: lon, accuracy: acc } = p.coords;
+        marcador.setLatLng([lat, lon]);
+        circuloPrecision.setLatLng([lat, lon]).setRadius(acc || 1);
+        if (!mapa.hasLayer(marcador)) { circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
+      }, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    });
+  }
   cargarDatos()
-    .then(() => { if (!guardado.leer('bienvenida', false)) $('bienvenida').hidden = false; })
+    .then(() => { if (!guardado.leer('bienvenida', false)) $('bienvenida').hidden = false; mostrarDondeEstoy(); })
     .catch((err) => mensaje(err.message));
 
   // Actualizaciones: al instalarse una versión nueva, la app se recarga sola
