@@ -1,0 +1,591 @@
+'use strict';
+/* Coto Miralbueno · aviso de límites.
+   Sigue la posición GPS, calcula la distancia al límite del coto y avisa con
+   pitidos, voz, vibración y notificación. Sin dependencias salvo Leaflet. */
+{
+  const $ = (id) => document.getElementById(id);
+  const DATOS_URL = 'datos/coto-lr10222.geojson';
+  const PREFIJO = 'cotoMiralbueno.v1.';
+
+  // ---------- Preferencias (localStorage puede no estar disponible) ----------
+  const guardado = {
+    leer(k, def) { try { const v = localStorage.getItem(PREFIJO + k); return v == null ? def : JSON.parse(v); } catch { return def; } },
+    escribir(k, v) { try { localStorage.setItem(PREFIJO + k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } },
+    borrar(k) { try { localStorage.removeItem(PREFIJO + k); } catch { /* nada */ } },
+  };
+  const cfg = Object.assign(
+    { aviso: 100, peligro: 50, prudente: true, sonido: true, voz: true, vibrar: true, capa: 'pnoa', prueba: false },
+    guardado.leer('cfg', {}),
+  );
+  const guardarCfg = () => guardado.escribir('cfg', cfg);
+
+  // ---------- Geometría en metros (proyección local, error despreciable en 15 km) ----------
+  let ref = null;
+  function fijarReferencia(lat0, lon0) {
+    const R = 6371008.8, d = Math.PI / 180;
+    ref = { lat0, lon0, kx: R * d * Math.cos(lat0 * d), ky: R * d };
+  }
+  const aXY = (lat, lon) => [(lon - ref.lon0) * ref.kx, (lat - ref.lat0) * ref.ky];
+  const aLL = (x, y) => [ref.lat0 + y / ref.ky, ref.lon0 + x / ref.kx];
+
+  function dentroAnillo(p, anillo) {
+    let dentro = false;
+    for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+      const [xi, yi] = anillo[i], [xj, yj] = anillo[j];
+      if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) dentro = !dentro;
+    }
+    return dentro;
+  }
+  const dentroPoligono = (p, pol) => dentroAnillo(p, pol[0]) && !pol.slice(1).some((h) => dentroAnillo(p, h));
+
+  function masCercano(p, pol) {
+    let mejor = { d: Infinity, q: null };
+    for (const anillo of pol) {
+      for (let i = 0; i < anillo.length - 1; i++) {
+        const a = anillo[i], b = anillo[i + 1];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const l2 = dx * dx + dy * dy;
+        let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        const q = [a[0] + t * dx, a[1] + t * dy];
+        const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (d < mejor.d) mejor = { d, q };
+      }
+    }
+    return mejor;
+  }
+  const rumbo = (p, q) => ((Math.atan2(q[0] - p[0], q[1] - p[1]) * 180) / Math.PI + 360) % 360;
+  const PUNTOS = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'];
+  const PUNTOS_CORTOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  const sector = (g) => Math.round(g / 45) % 8;
+  const metros = (d) => (d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m');
+
+  // ---------- Lectura de límites: GeoJSON, KML, KMZ y GPX ----------
+  function anilloCerrado(coords) {
+    const c = coords.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]);
+    if (c.length < 3) return null;
+    const a = c[0], z = c[c.length - 1];
+    if (a[0] !== z[0] || a[1] !== z[1]) { c.push([a[0], a[1]]); c.abierta = true; }
+    return c;
+  }
+  // Tipo según el nombre (para KML y GPX de otras apps o exportados por esta)
+  function tipoPorNombre(nombre, def) {
+    if (/mancha|caza mayor/i.test(nombre)) return 'mancha_mayor';
+    if (/aparcamiento|parking/i.test(nombre)) return 'aparcamiento';
+    if (/puesto|zorzal|malviz/i.test(nombre)) return 'puesto_zorzal';
+    return def;
+  }
+  const numeroAparc = (nombre) => (nombre.match(/\d+/) || [nombre])[0];
+  function poligono(nombre, anillos, def) {
+    const tipo = tipoPorNombre(nombre, def);
+    return { tipo, nombre: tipo === 'mancha_mayor' ? nombre.replace(/^.*?(mancha( de)? caza mayor|caza mayor)\s*:?\s*/i, '') : nombre, anillos, cerrada: anillos.some((r) => r.abierta) };
+  }
+  function punto(nombre, lonlat) {
+    const tipo = tipoPorNombre(nombre, 'punto');
+    return { tipo, nombre: tipo === 'aparcamiento' ? numeroAparc(nombre) : nombre, punto: lonlat };
+  }
+  function desdeGeoJSON(obj) {
+    const feats = [];
+    const agregar = (g, props) => {
+      if (!g) return;
+      const p = props || {};
+      if (g.type === 'Polygon') feats.push({ tipo: p.tipo || 'limite', nombre: p.nombre || p.name || '', anillos: g.coordinates.map(anilloCerrado).filter(Boolean) });
+      else if (g.type === 'MultiPolygon') g.coordinates.forEach((c) => agregar({ type: 'Polygon', coordinates: c }, p));
+      else if (g.type === 'LineString') { const r = anilloCerrado(g.coordinates); if (r) feats.push({ tipo: p.tipo || 'limite', nombre: p.nombre || p.name || '', anillos: [r], cerrada: !!r.abierta }); }
+      else if (g.type === 'MultiLineString') g.coordinates.forEach((c) => agregar({ type: 'LineString', coordinates: c }, p));
+      else if (g.type === 'Point') feats.push({ tipo: p.tipo || 'punto', nombre: p.nombre || p.name || '', punto: g.coordinates.slice(0, 2) });
+      else if (g.type === 'GeometryCollection') g.geometries.forEach((x) => agregar(x, p));
+    };
+    if (obj.type === 'FeatureCollection') obj.features.forEach((f) => agregar(f.geometry, f.properties));
+    else if (obj.type === 'Feature') agregar(obj.geometry, obj.properties);
+    else agregar(obj, {});
+    return feats.filter((f) => f.punto || f.anillos.length);
+  }
+  const porNombre = (raiz, nombre) => Array.from(raiz.getElementsByTagNameNS('*', nombre));
+  const leerCoordsKML = (txt) => txt.trim().split(/\s+/).map((t) => t.split(',').map(Number)).filter((c) => c.length >= 2);
+  function desdeKML(texto) {
+    const doc = new DOMParser().parseFromString(texto, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('El KML no se puede leer');
+    const feats = [];
+    for (const pm of porNombre(doc, 'Placemark')) {
+      const nombre = (porNombre(pm, 'name')[0]?.textContent || '').trim();
+      for (const pg of porNombre(pm, 'Polygon')) {
+        const exterior = porNombre(pg, 'outerBoundaryIs').flatMap((b) => porNombre(b, 'coordinates'));
+        const interior = porNombre(pg, 'innerBoundaryIs').flatMap((b) => porNombre(b, 'coordinates'));
+        const anillos = [...exterior, ...interior].map((c) => anilloCerrado(leerCoordsKML(c.textContent))).filter(Boolean);
+        if (anillos.length) feats.push(poligono(nombre, anillos, 'limite'));
+      }
+      for (const ls of porNombre(pm, 'LineString')) {
+        const c = porNombre(ls, 'coordinates')[0];
+        const r = c && anilloCerrado(leerCoordsKML(c.textContent));
+        if (r) feats.push(poligono(nombre, [r], 'limite'));
+      }
+      for (const pt of porNombre(pm, 'Point')) {
+        const c = porNombre(pt, 'coordinates')[0];
+        const v = c && leerCoordsKML(c.textContent)[0];
+        if (v) feats.push(punto(nombre, [v[0], v[1]]));
+      }
+    }
+    return feats;
+  }
+  function desdeGPX(texto) {
+    const doc = new DOMParser().parseFromString(texto, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('El GPX no se puede leer');
+    const feats = [];
+    const pts = (els) => els.map((e) => [Number(e.getAttribute('lon')), Number(e.getAttribute('lat'))]);
+    const nombreDe = (el) => (Array.from(el.children).find((c) => c.localName === 'name')?.textContent || '').trim();
+    for (const trk of porNombre(doc, 'trk')) {
+      for (const seg of porNombre(trk, 'trkseg')) {
+        const r = anilloCerrado(pts(porNombre(seg, 'trkpt')));
+        if (r) feats.push(poligono(nombreDe(trk), [r], 'limite'));
+      }
+    }
+    for (const rte of porNombre(doc, 'rte')) {
+      const r = anilloCerrado(pts(porNombre(rte, 'rtept')));
+      if (r) feats.push(poligono(nombreDe(rte), [r], 'limite'));
+    }
+    for (const w of porNombre(doc, 'wpt')) {
+      feats.push(punto(nombreDe(w), [Number(w.getAttribute('lon')), Number(w.getAttribute('lat'))]));
+    }
+    return feats;
+  }
+  async function kmlDeKMZ(buf) {
+    const dv = new DataView(buf);
+    let e = buf.byteLength - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('El KMZ no es válido');
+    const n = dv.getUint16(e + 10, true);
+    let off = dv.getUint32(e + 16, true);
+    for (let i = 0; i < n; i++) {
+      const metodo = dv.getUint16(off + 10, true), tam = dv.getUint32(off + 20, true);
+      const ln = dv.getUint16(off + 28, true), lx = dv.getUint16(off + 30, true), lc = dv.getUint16(off + 32, true);
+      const local = dv.getUint32(off + 42, true);
+      const nombre = new TextDecoder().decode(new Uint8Array(buf, off + 46, ln));
+      off += 46 + ln + lx + lc;
+      if (!/\.kml$/i.test(nombre)) continue;
+      const ini = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const datos = new Uint8Array(buf, ini, tam);
+      if (metodo === 0) return new TextDecoder().decode(datos);
+      if (metodo === 8 && 'DecompressionStream' in window) {
+        const s = new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return await new Response(s).text();
+      }
+      throw new Error('Este navegador no puede abrir el KMZ: expórtalo como KML');
+    }
+    throw new Error('El KMZ no contiene ningún KML');
+  }
+  async function leerArchivo(file) {
+    const nombre = file.name.toLowerCase();
+    if (nombre.endsWith('.kmz')) return desdeKML(await kmlDeKMZ(await file.arrayBuffer()));
+    const texto = await file.text();
+    if (nombre.endsWith('.kml') || texto.includes('<kml')) return desdeKML(texto);
+    if (nombre.endsWith('.gpx') || texto.includes('<gpx')) return desdeGPX(texto);
+    return desdeGeoJSON(JSON.parse(texto));
+  }
+
+  // ---------- Mapa ----------
+  const mapa = L.map('mapa', { zoomControl: true, attributionControl: true }).setView([42.22, -1.9], 13);
+  const WMTS = (capa, servicio, formato) =>
+    `https://www.ign.es/wmts/${servicio}?service=WMTS&request=GetTile&version=1.0.0&format=${formato}&layer=${capa}&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}`;
+  const IGN = '© <a href="https://www.ign.es">Instituto Geográfico Nacional</a>';
+  const fondos = {
+    pnoa: L.tileLayer(WMTS('OI.OrthoimageCoverage', 'pnoa-ma', 'image/jpeg'), { maxZoom: 20, maxNativeZoom: 19, crossOrigin: true, attribution: 'PNOA ' + IGN }),
+    ign: L.tileLayer(WMTS('IGNBaseTodo', 'ign-base', 'image/png'), { maxZoom: 20, maxNativeZoom: 17, crossOrigin: true, attribution: IGN }),
+    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, crossOrigin: true, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
+  };
+  let fondo = null;
+  function ponerFondo(clave) {
+    if (fondo) mapa.removeLayer(fondo);
+    fondo = (fondos[clave] || fondos.pnoa).addTo(mapa);
+    fondo.bringToBack();
+  }
+  ponerFondo(cfg.capa);
+
+  const capaLimite = L.layerGroup().addTo(mapa);
+  const capaManchas = L.layerGroup().addTo(mapa);
+  const capaAparc = L.layerGroup().addTo(mapa);
+  const capaPuestos = L.layerGroup().addTo(mapa);
+  const capaPuntos = L.layerGroup().addTo(mapa);
+  L.control.layers(null, {
+    'Límite del coto': capaLimite,
+    'Manchas de caza mayor': capaManchas,
+    'Aparcamientos': capaAparc,
+    'Puestos de zorzal': capaPuestos,
+  }, { position: 'topright' }).addTo(mapa);
+  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapa);
+  // El mapa cambia de alto cuando aparece la franja de mancha: Leaflet debe recalcular su tamaño.
+  const vigilaTamano = new ResizeObserver(() => mapa.invalidateSize());
+  vigilaTamano.observe($('mapa'));
+
+  const iconoAparc = (num) => L.divIcon({
+    className: 'aparc',
+    html: `<svg viewBox="0 0 22 20"><path d="M11 1 L21 19 H1 Z" fill="#e3001b" stroke="#fff" stroke-width="1.5"/></svg>${num ? `<b>${escapar(num)}</b>` : ''}`,
+    iconSize: [22, 20], iconAnchor: [11, 13],
+  });
+  function escapar(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  let limites = [], manchas = [], bboxCoto = null;
+  function cargarEnMapa(feats) {
+    [capaLimite, capaManchas, capaAparc, capaPuestos, capaPuntos].forEach((c) => c.clearLayers());
+    limites = []; manchas = [];
+    const pols = feats.filter((f) => f.anillos);
+    if (!pols.length) throw new Error('El archivo no tiene ningún polígono ni línea de límite');
+    // Referencia métrica en el centro de los límites.
+    let latMin = 90, latMax = -90, lonMin = 180, lonMax = -180;
+    for (const f of pols) for (const [lon, lat] of f.anillos[0]) {
+      latMin = Math.min(latMin, lat); latMax = Math.max(latMax, lat);
+      lonMin = Math.min(lonMin, lon); lonMax = Math.max(lonMax, lon);
+    }
+    fijarReferencia((latMin + latMax) / 2, (lonMin + lonMax) / 2);
+    const conLimite = pols.some((f) => f.tipo === 'limite');
+    for (const f of feats) {
+      if (f.anillos) {
+        const xy = f.anillos.map((r) => r.map(([lon, lat]) => aXY(lat, lon)));
+        const ll = f.anillos.map((r) => r.map(([lon, lat]) => [lat, lon]));
+        if (f.tipo === 'mancha_mayor') {
+          manchas.push({ nombre: f.nombre, xy });
+          L.polygon(ll, { color: '#111', weight: 3, dashArray: '10 6', fillColor: '#ffe600', fillOpacity: 0.18 })
+            .bindPopup(`<b>Mancha de caza mayor${f.nombre ? ': ' + escapar(f.nombre) : ''}</b><br>La caza menor no está autorizada.`)
+            .addTo(capaManchas);
+        } else if (f.tipo === 'limite' || !conLimite) {
+          limites.push({ nombre: f.nombre, xy });
+          L.polygon(ll, { color: '#1438ff', weight: 4, fill: false, interactive: false }).addTo(capaLimite);
+        }
+      } else if (f.punto) {
+        const [lon, lat] = f.punto;
+        const destino = `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}`;
+        if (f.tipo === 'aparcamiento') {
+          L.marker([lat, lon], { icon: iconoAparc(f.nombre) })
+            .bindPopup(`<b>Aparcamiento ${escapar(f.nombre)}</b><br><a href="${destino}" target="_blank" rel="noopener">Cómo llegar</a>`)
+            .addTo(capaAparc);
+        } else if (f.tipo === 'puesto_zorzal') {
+          L.circleMarker([lat, lon], { radius: 5, color: '#fff', weight: 1, fillColor: '#ff8a00', fillOpacity: 1 })
+            .bindPopup('Puesto de zorzal (malviz)').addTo(capaPuestos);
+        } else {
+          L.circleMarker([lat, lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#7a3cff', fillOpacity: 1 })
+            .bindPopup(escapar(f.nombre || 'Punto')).addTo(capaPuntos);
+        }
+      }
+    }
+    bboxCoto = L.latLngBounds([latMin, lonMin], [latMax, lonMax]);
+    if (!seguimiento) mapa.fitBounds(bboxCoto, { padding: [20, 20] });
+    if (ultimaPos) evaluar(ultimaPos);
+  }
+
+  async function cargarDatos() {
+    const propio = guardado.leer('limitePropio', null);
+    $('btn-restaurar').hidden = !propio;
+    if (propio) {
+      $('datos-origen').textContent = `Usando tu archivo «${propio.nombre}».`;
+      cargarEnMapa(propio.feats);
+      return;
+    }
+    const r = await fetch(DATOS_URL, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('No se han podido cargar los límites del coto');
+    const gj = await r.json();
+    const meta = gj.metadatos || {};
+    $('datos-origen').textContent = meta.origen || 'Límite incluido con la app.';
+    if (meta.precision) $('bienvenida-precision').textContent = meta.precision;
+    cargarEnMapa(desdeGeoJSON(gj));
+  }
+
+  // ---------- Avisos: pitidos, voz, vibración y notificación ----------
+  let audio = null;
+  function prepararAudio() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch { audio = null; }
+  }
+  function pitidos(n, frec, dur) {
+    if (!cfg.sonido || !audio) return;
+    const t0 = audio.currentTime + 0.05;
+    for (let i = 0; i < n; i++) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'square'; o.frequency.value = frec;
+      const t = t0 + i * (dur + 0.12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+      g.gain.setValueAtTime(0.5, t + dur - 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(audio.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+  }
+  function hablar(texto) {
+    if (!cfg.voz || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = 'es-ES'; u.rate = 1.05; u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch { /* sin voz */ }
+  }
+  function vibrar(patron) { if (cfg.vibrar && navigator.vibrate) navigator.vibrate(patron); }
+  async function notificar(titulo, cuerpo) {
+    if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) reg.showNotification(titulo, { body: cuerpo, tag: 'coto', renotify: true, icon: 'icono-192.png' });
+      else new Notification(titulo, { body: cuerpo });
+    } catch { /* sin notificación */ }
+  }
+  const AVISOS = {
+    aviso: { pitidos: [2, 880, 0.18], vibra: [200, 100, 200] },
+    peligro: { pitidos: [3, 1320, 0.22], vibra: [400, 150, 400, 150, 400] },
+    fuera: { pitidos: [4, 1760, 0.35], vibra: [800, 200, 800, 200, 800] },
+    mancha: { pitidos: [2, 660, 0.4], vibra: [600, 200, 600] },
+    vuelta: { pitidos: [1, 700, 0.25], vibra: [150] },
+  };
+  function avisar(tipo, texto) {
+    const a = AVISOS[tipo];
+    pitidos(...a.pitidos);
+    vibrar(a.vibra);
+    setTimeout(() => hablar(texto), cfg.sonido ? 900 : 0);
+    notificar('Coto Miralbueno', texto);
+  }
+
+  // ---------- Estado y evaluación de la posición ----------
+  const GRAVEDAD = { ok: 0, aviso: 1, peligro: 2, fuera: 3 };
+  const REPETIR_MS = { fuera: 15000, peligro: 30000 };
+  const HISTERESIS = 10; // metros para no saltar de nivel con el ruido del GPS
+  let nivel = null, ultimoAviso = 0, enMancha = null, ultimaPos = null;
+
+  function calcularNivel(dentro, margen, d, anterior) {
+    const h = anterior != null && GRAVEDAD[anterior] > 0 ? HISTERESIS : 0;
+    if (!dentro) return 'fuera';
+    if (anterior === 'fuera' && d < 5) return 'fuera';
+    if (margen < cfg.peligro + (GRAVEDAD[anterior] >= 2 ? h : 0)) return 'peligro';
+    if (margen < cfg.aviso + (GRAVEDAD[anterior] >= 1 ? h : 0)) return 'aviso';
+    return 'ok';
+  }
+
+  function evaluar(pos) {
+    if (!ref || !limites.length) return;
+    const { lat, lon, acc } = pos;
+    const p = aXY(lat, lon);
+    let dentro = false, cerca = { d: Infinity, q: null };
+    for (const l of limites) {
+      if (dentroPoligono(p, l.xy)) dentro = true;
+      const c = masCercano(p, l.xy);
+      if (c.d < cerca.d) cerca = c;
+    }
+    const margen = cfg.prudente ? Math.max(0, cerca.d - (acc || 0)) : cerca.d;
+    const nuevo = calcularNivel(dentro, margen, cerca.d, nivel);
+    const g = rumbo(p, cerca.q), s = sector(g);
+
+    // Interfaz
+    const est = $('estado');
+    est.dataset.nivel = nuevo;
+    est.classList.add('con-flecha');
+    $('flecha').style.transform = `rotate(${g}deg)`;
+    if (nuevo === 'fuera') {
+      $('est-titulo').textContent = 'FUERA DEL COTO';
+      $('est-detalle').textContent = `Vuelve hacia el ${PUNTOS[s]}: el límite está a ${metros(cerca.d)}`;
+    } else {
+      $('est-titulo').textContent = nuevo === 'ok' ? 'Dentro del coto' : nuevo === 'aviso' ? 'Cerca del límite' : 'Muy cerca del límite';
+      $('est-detalle').textContent = `Límite a ${metros(cerca.d)} hacia el ${PUNTOS_CORTOS[s]}`;
+    }
+    $('est-gps').textContent = acc ? `GPS ±${Math.round(acc)} m` : '';
+    lineaCerca.setLatLngs([[lat, lon], aLL(...cerca.q)]);
+    if (!mapa.hasLayer(lineaCerca)) lineaCerca.addTo(mapa);
+
+    // Avisos: al empezar, al empeorar, al volver al coto y repetidos mientras sigas fuera o muy cerca
+    const ahora = Date.now();
+    const txt = {
+      fuera: `Atención: estás fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros.`,
+      peligro: `Cuidado: estás a ${Math.round(cerca.d)} metros del límite del coto, hacia el ${PUNTOS[s]}.`,
+      aviso: `Aviso: límite del coto a ${Math.round(cerca.d)} metros, hacia el ${PUNTOS[s]}.`,
+    };
+    if (nivel == null || GRAVEDAD[nuevo] > GRAVEDAD[nivel]) {
+      if (nuevo !== 'ok') { avisar(nuevo, txt[nuevo]); ultimoAviso = ahora; }
+    } else if (nivel === 'fuera' && nuevo !== 'fuera') {
+      avisar('vuelta', 'Has vuelto a entrar en el coto.');
+      ultimoAviso = ahora;
+    } else if (nuevo === nivel && REPETIR_MS[nuevo] && ahora - ultimoAviso > REPETIR_MS[nuevo]) {
+      avisar(nuevo, nuevo === 'fuera' ? `Sigues fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros.` : `Sigues a ${Math.round(cerca.d)} metros del límite.`);
+      ultimoAviso = ahora;
+    }
+    nivel = nuevo;
+
+    // Manchas de caza mayor
+    const m = manchas.find((x) => dentroPoligono(p, x.xy));
+    const nombreM = m ? m.nombre || 'mancha de caza mayor' : null;
+    if (nombreM && nombreM !== enMancha) avisar('mancha', `Has entrado en la mancha de caza mayor ${m.nombre || ''}. Aquí no está autorizada la caza menor.`);
+    enMancha = nombreM;
+    $('mancha').hidden = !nombreM;
+    if (nombreM) $('mancha').textContent = `Mancha de caza mayor${m.nombre ? ' «' + m.nombre + '»' : ''}: la caza menor no está autorizada aquí`;
+  }
+
+  // ---------- Seguimiento GPS ----------
+  const marcador = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#0a84ff', fillOpacity: 1 });
+  const circuloPrecision = L.circle([0, 0], { radius: 1, color: '#0a84ff', weight: 1, fillOpacity: 0.12, interactive: false });
+  const lineaCerca = L.polyline([], { color: '#fff', weight: 2, dashArray: '4 6', interactive: false });
+  let seguimiento = null, seguir = true, bloqueo = null;
+
+  function nuevaPosicion(lat, lon, acc) {
+    ultimaPos = { lat, lon, acc };
+    marcador.setLatLng([lat, lon]);
+    circuloPrecision.setLatLng([lat, lon]).setRadius(acc || 1);
+    if (!mapa.hasLayer(marcador)) { circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
+    if (seguir) mapa.setView([lat, lon], Math.max(mapa.getZoom(), 15), { animate: true });
+    evaluar(ultimaPos);
+  }
+  async function mantenerPantalla() {
+    try { if ('wakeLock' in navigator && !bloqueo && document.visibilityState === 'visible') { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.addEventListener('release', () => { bloqueo = null; }); } } catch { bloqueo = null; }
+  }
+  function empezar() {
+    prepararAudio();
+    if ('speechSynthesis' in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* nada */ } }
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    seguir = true;
+    nivel = null; enMancha = null;
+    $('btn-seguir').textContent = 'Parar';
+    $('btn-seguir').classList.add('activo');
+    mantenerPantalla();
+    if (cfg.prueba) {
+      seguimiento = 'prueba';
+      $('est-titulo').textContent = 'Modo prueba';
+      $('est-detalle').textContent = 'Toca el mapa para simular tu posición.';
+      return;
+    }
+    if (!('geolocation' in navigator)) { mensaje('Este navegador no da la posición GPS.'); parar(); return; }
+    $('est-titulo').textContent = 'Buscando GPS…';
+    $('est-detalle').textContent = 'Sal a cielo abierto si tarda.';
+    seguimiento = navigator.geolocation.watchPosition(
+      (p) => nuevaPosicion(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+      (e) => {
+        if (e.code === 1) { mensaje('Sin permiso de ubicación. Actívalo para esta web en los ajustes del navegador.'); parar(); }
+        else $('est-detalle').textContent = 'Sin señal GPS todavía…';
+      },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 },
+    );
+  }
+  function parar() {
+    if (typeof seguimiento === 'number') navigator.geolocation.clearWatch(seguimiento);
+    seguimiento = null; nivel = null; enMancha = null;
+    if (bloqueo) { bloqueo.release().catch(() => {}); bloqueo = null; }
+    $('btn-seguir').textContent = 'Empezar';
+    $('btn-seguir').classList.remove('activo');
+    const est = $('estado');
+    est.dataset.nivel = 'parado';
+    est.classList.remove('con-flecha');
+    $('est-titulo').textContent = 'Seguimiento parado';
+    $('est-detalle').textContent = 'Pulsa «Empezar» para que el mapa siga tu posición y te avise.';
+    $('est-gps').textContent = '';
+    $('mancha').hidden = true;
+    mapa.removeLayer(lineaCerca);
+  }
+  document.addEventListener('visibilitychange', () => { if (seguimiento && document.visibilityState === 'visible') mantenerPantalla(); });
+  mapa.on('dragstart', () => { seguir = false; });
+  mapa.on('click', (e) => { if (seguimiento === 'prueba') { seguir = false; nuevaPosicion(e.latlng.lat, e.latlng.lng, 8); } });
+
+  // ---------- Mapa sin cobertura: guarda las teselas del coto en caché ----------
+  const CACHE_TESELAS = 'teselas-v1';
+  function teselasCoto(zMin, zMax) {
+    const b = bboxCoto.pad(0.08), lista = [];
+    for (let z = zMin; z <= zMax; z++) {
+      const a = mapa.project(b.getNorthWest(), z).divideBy(256).floor();
+      const c = mapa.project(b.getSouthEast(), z).divideBy(256).floor();
+      for (let x = a.x; x <= c.x; x++) for (let y = a.y; y <= c.y; y++) {
+        lista.push(L.Util.template(fondo._url, L.extend({ s: 'a', r: '', x, y, z }, fondo.options)));
+      }
+    }
+    return lista;
+  }
+  async function guardarSinCobertura() {
+    if (!('caches' in window) || !bboxCoto) { mensaje('Este navegador no permite guardar el mapa.'); return; }
+    if (fondo === fondos.osm) { mensaje('OpenStreetMap no permite descargas masivas: elige el fondo del IGN.'); return; }
+    const urls = teselasCoto(11, 16), cache = await caches.open(CACHE_TESELAS);
+    let hechas = 0, fallos = 0, i = 0;
+    const est = $('offline-estado');
+    const trabajador = async () => {
+      while (i < urls.length) {
+        const u = urls[i++];
+        try {
+          if (!(await cache.match(u))) {
+            const r = await fetch(u, { mode: 'cors' });
+            if (r.ok) await cache.put(u, r); else fallos++;
+          }
+        } catch { fallos++; }
+        hechas++;
+        if (hechas % 10 === 0 || hechas === urls.length) est.textContent = `Guardando: ${hechas} de ${urls.length} trozos de mapa…`;
+      }
+    };
+    $('btn-offline').disabled = true;
+    await Promise.all(Array.from({ length: 6 }, trabajador));
+    $('btn-offline').disabled = false;
+    est.textContent = fallos ? `Guardado con ${fallos} fallos de ${urls.length}. Vuelve a pulsar con mejor cobertura.` : `Mapa del coto guardado (${urls.length} trozos, zoom hasta 16).`;
+  }
+
+  // ---------- Interfaz ----------
+  let temporizador = null;
+  function mensaje(t) {
+    const m = $('mensaje');
+    m.textContent = t; m.hidden = false;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => { m.hidden = true; }, 5000);
+  }
+  function pintarAjustes() {
+    $('cfg-aviso').value = cfg.aviso;
+    $('cfg-peligro').value = cfg.peligro;
+    for (const k of ['prudente', 'sonido', 'voz', 'vibrar', 'prueba']) $('cfg-' + k).checked = cfg[k];
+    $('cfg-capa').value = cfg.capa;
+  }
+  $('btn-seguir').addEventListener('click', () => (seguimiento ? parar() : empezar()));
+  $('btn-centrar').addEventListener('click', () => {
+    seguir = true;
+    if (ultimaPos) mapa.setView([ultimaPos.lat, ultimaPos.lon], Math.max(mapa.getZoom(), 15));
+    else if (bboxCoto) mapa.fitBounds(bboxCoto, { padding: [20, 20] });
+  });
+  $('btn-ajustes').addEventListener('click', () => { pintarAjustes(); $('ajustes').hidden = false; });
+  $('cerrar-ajustes').addEventListener('click', () => { $('ajustes').hidden = true; });
+  $('cfg-aviso').addEventListener('change', (e) => {
+    cfg.aviso = Math.max(10, Number(e.target.value) || 100);
+    if (cfg.peligro >= cfg.aviso) cfg.peligro = Math.max(5, Math.round(cfg.aviso / 2));
+    guardarCfg(); pintarAjustes(); if (ultimaPos && seguimiento) evaluar(ultimaPos);
+  });
+  $('cfg-peligro').addEventListener('change', (e) => {
+    cfg.peligro = Math.min(cfg.aviso - 5, Math.max(5, Number(e.target.value) || 50));
+    guardarCfg(); pintarAjustes(); if (ultimaPos && seguimiento) evaluar(ultimaPos);
+  });
+  for (const k of ['prudente', 'sonido', 'voz', 'vibrar']) {
+    $('cfg-' + k).addEventListener('change', (e) => { cfg[k] = e.target.checked; guardarCfg(); });
+  }
+  $('cfg-prueba').addEventListener('change', (e) => {
+    cfg.prueba = e.target.checked; guardarCfg();
+    if (seguimiento) { parar(); empezar(); }
+    mensaje(cfg.prueba ? 'Modo prueba: pulsa «Empezar» y toca el mapa.' : 'Modo prueba desactivado: se usa el GPS.');
+  });
+  $('cfg-capa').addEventListener('change', (e) => { cfg.capa = e.target.value; guardarCfg(); ponerFondo(cfg.capa); });
+  $('btn-probar').addEventListener('click', () => { prepararAudio(); avisar('peligro', 'Prueba de aviso: estás a 40 metros del límite del coto.'); });
+  $('btn-offline').addEventListener('click', guardarSinCobertura);
+  $('archivo').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const feats = await leerArchivo(f);
+      cargarEnMapa(feats);
+      guardado.escribir('limitePropio', { nombre: f.name, feats });
+      $('btn-restaurar').hidden = false;
+      $('datos-origen').textContent = `Usando tu archivo «${f.name}».`;
+      mensaje(feats.some((x) => x.cerrada) ? 'Límite cargado. Había líneas abiertas y se han cerrado solas: revisa el dibujo.' : 'Límite cargado.');
+    } catch (err) {
+      mensaje('No se ha podido usar el archivo: ' + err.message);
+    }
+    e.target.value = '';
+  });
+  $('btn-restaurar').addEventListener('click', () => {
+    guardado.borrar('limitePropio');
+    cargarDatos().then(() => mensaje('Vuelves a usar el límite incluido.')).catch((err) => mensaje(err.message));
+  });
+  $('btn-entendido').addEventListener('click', () => { $('bienvenida').hidden = true; guardado.escribir('bienvenida', true); });
+
+  cargarDatos()
+    .then(() => { if (!guardado.leer('bienvenida', false)) $('bienvenida').hidden = false; })
+    .catch((err) => mensaje(err.message));
+
+  if ('serviceWorker' in navigator) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+}

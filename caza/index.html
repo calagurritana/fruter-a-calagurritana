@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coto Miralbueno · Aviso de límites</title>
+<meta name="description" content="Mapa del coto de caza LR-10222 (Aldeanueva de Ebro) que sigue tu posición GPS y avisa con sonido, voz y vibración cuando te acercas al límite o sales del coto.">
+<meta name="theme-color" content="#1b1f1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header id="estado" data-nivel="parado">
+  <svg id="flecha" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L32 34 L20 27 L8 34 Z"/></svg>
+  <div id="est-texto">
+    <strong id="est-titulo">Seguimiento parado</strong>
+    <span id="est-detalle">Pulsa «Empezar» para que el mapa siga tu posición y te avise.</span>
+  </div>
+  <span id="est-gps"></span>
+</header>
+
+<div id="mancha" hidden>Zona de caza mayor: la caza menor no está autorizada aquí</div>
+
+<main id="mapa" aria-label="Mapa del coto"></main>
+
+<nav id="barra">
+  <button id="btn-seguir" class="principal" type="button">Empezar</button>
+  <button id="btn-centrar" type="button" title="Centrar en mi posición">Centrar</button>
+  <button id="btn-ajustes" type="button" title="Ajustes">Ajustes</button>
+</nav>
+
+<section id="ajustes" class="hoja" hidden aria-label="Ajustes">
+  <div class="hoja-cab">
+    <h2>Ajustes</h2>
+    <button id="cerrar-ajustes" type="button" class="sec">Cerrar</button>
+  </div>
+
+  <h3>Avisos</h3>
+  <label class="fila">Primer aviso a
+    <span><input id="cfg-aviso" type="number" min="10" max="1000" step="10" inputmode="numeric"> m</span></label>
+  <label class="fila">Aviso fuerte a
+    <span><input id="cfg-peligro" type="number" min="5" max="500" step="5" inputmode="numeric"> m</span></label>
+  <label class="fila"><span>Modo prudente<small>Resta el error del GPS a la distancia (avisa antes)</small></span>
+    <input id="cfg-prudente" type="checkbox"></label>
+  <label class="fila">Pitidos <input id="cfg-sonido" type="checkbox"></label>
+  <label class="fila">Voz <input id="cfg-voz" type="checkbox"></label>
+  <label class="fila">Vibración <input id="cfg-vibrar" type="checkbox"></label>
+  <button id="btn-probar" type="button" class="sec">Probar aviso</button>
+
+  <h3>Mapa</h3>
+  <label class="fila">Fondo
+    <select id="cfg-capa">
+      <option value="pnoa">Ortofoto (PNOA · IGN)</option>
+      <option value="ign">Mapa topográfico (IGN)</option>
+      <option value="osm">OpenStreetMap</option>
+    </select></label>
+  <button id="btn-offline" type="button" class="sec">Guardar el mapa del coto para usarlo sin cobertura</button>
+  <p id="offline-estado" class="nota"></p>
+
+  <h3>Límites</h3>
+  <p class="nota" id="datos-origen"></p>
+  <label class="archivo">Cargar otro límite (KML, KMZ, GPX o GeoJSON)
+    <input id="archivo" type="file" accept=".kml,.kmz,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/gpx+xml,application/geo+json,application/json"></label>
+  <button id="btn-restaurar" type="button" class="sec" hidden>Volver al límite del coto incluido</button>
+
+  <h3>Probar en casa</h3>
+  <label class="fila"><span>Modo prueba<small>Toca el mapa para simular que estás ahí</small></span>
+    <input id="cfg-prueba" type="checkbox"></label>
+
+  <h3>Importante</h3>
+  <p class="nota" id="aviso-legal">El límite está digitalizado del plano de la sociedad de cazadores. Es una ayuda: no sustituye a la señalización del coto ni a tu propio criterio, y el GPS del móvil puede fallar varios metros (más bajo arbolado o en barrancos). Con la pantalla bloqueada el navegador deja de leer el GPS: la app mantiene la pantalla encendida mientras sigue tu posición.</p>
+</section>
+
+<div id="bienvenida" class="modal" hidden>
+  <div class="hoja">
+    <h2>Coto LR-10222 · Miralbueno</h2>
+    <p>El mapa sigue tu posición y te avisa con pitidos, voz y vibración cuando te acercas al límite del coto, cuando sales de él y cuando entras en una mancha de caza mayor.</p>
+    <p class="nota" id="bienvenida-precision"></p>
+    <p class="nota">Mantén la pantalla encendida: con el móvil bloqueado el navegador no lee el GPS.</p>
+    <button id="btn-entendido" type="button" class="principal">Entendido</button>
+  </div>
+</div>
+
+<div id="mensaje" role="status" aria-live="polite" hidden></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

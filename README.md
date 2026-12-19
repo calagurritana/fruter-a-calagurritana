@@ -3,6 +3,9 @@
 Repositorio personal de Aymane Isfi.
 
 - `index.html` — página personal.
+- `caza/` — **mapa del coto de caza LR-10222 (Miralbueno)** para el móvil: sigue
+  el GPS y avisa con pitidos, voz y vibración al acercarte al límite o salir del
+  coto. Instrucciones en [`caza/README.md`](caza/README.md).
 - `plugins/asesor-administrativo/` — **asesor administrativo, legal y
   económico** para Claude: contratación pública con ayuntamientos, facturas a
   la Administración, cobros e intereses de demora, Hacienda, Seguridad Social,
