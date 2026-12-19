@@ -342,6 +342,8 @@
     mancha: { pitidos: [2, 660, 0.4], vibra: [600, 200, 600] },
     vuelta: { pitidos: [1, 700, 0.25], vibra: [150] },
     gps: { pitidos: [3, 440, 0.3], vibra: [300, 300, 300, 300, 300] },
+    grupo: { pitidos: [2, 990, 0.15], vibra: [100, 80, 100, 80, 100] },
+    sos: { pitidos: [6, 1500, 0.2], vibra: [1000, 300, 1000, 300, 1000] },
   };
   function avisar(tipo, texto) {
     const a = AVISOS[tipo];
@@ -569,6 +571,7 @@
     if (!mapa.hasLayer(marcador)) { circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
     if (seguir) mapa.setView([lat, lon], Math.max(mapa.getZoom(), 15), { animate: true });
     evaluar(ultimaPos);
+    dispatchEvent(new CustomEvent('coto:posicion', { detail: ultimaPos }));
   }
 
   function pedirPosicion() {
@@ -646,6 +649,7 @@
     $('mancha').hidden = true;
     salirBolsillo();
     mapa.removeLayer(lineaCerca);
+    dispatchEvent(new CustomEvent('coto:parado'));
   }
   document.addEventListener('visibilitychange', () => {
     if (!seguimiento) return;
@@ -732,12 +736,27 @@
     $('cfg-capa').value = cfg.capa;
   }
   $('btn-seguir').addEventListener('click', () => (seguimiento ? parar() : empezar()));
-  $('btn-centrar').addEventListener('click', () => {
+  function centrar() {
     seguir = true;
     if (ultimaPos) mapa.setView([ultimaPos.lat, ultimaPos.lon], Math.max(mapa.getZoom(), 15));
     else if (bboxCoto) mapa.fitBounds(bboxCoto, { padding: [20, 20] });
+  }
+  const ControlCentrar = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd() {
+      const b = L.DomUtil.create('button', 'boton-centrar');
+      b.type = 'button'; b.title = 'Centrar en mi posición'; b.setAttribute('aria-label', 'Centrar en mi posición');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke-width="2.4"/><circle cx="12" cy="12" r="8" fill="none" stroke-width="2"/></svg>';
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b, 'click', centrar);
+      return b;
+    },
   });
-  $('btn-ajustes').addEventListener('click', () => { pintarAjustes(); $('ajustes').hidden = false; });
+  new ControlCentrar().addTo(mapa);
+  function abrirHoja(id) {
+    for (const h of document.querySelectorAll('.hoja-abajo')) h.hidden = h.id !== id;
+  }
+  $('btn-ajustes').addEventListener('click', () => { pintarAjustes(); abrirHoja('ajustes'); });
   $('cerrar-ajustes').addEventListener('click', () => { $('ajustes').hidden = true; });
   $('cfg-aviso').addEventListener('change', (e) => {
     cfg.aviso = Math.max(10, Number(e.target.value) || 100);
@@ -779,6 +798,17 @@
     cargarDatos().then(() => mensaje('Vuelves a usar el límite incluido.')).catch((err) => mensaje(err.message));
   });
   $('btn-entendido').addEventListener('click', () => { $('bienvenida').hidden = true; guardado.escribir('bienvenida', true); });
+
+  // Lo que usa grupo.js (amigos en el mapa y avisos al grupo)
+  window.coto = {
+    mapa, guardado, mensaje, escapar, avisar, hablar, prepararAudio, abrirHoja, metros, rumbo, sector, PUNTOS, PUNTOS_CORTOS,
+    listo: () => !!ref,
+    aXY: (lat, lon) => aXY(lat, lon),
+    dentroCoto: (lat, lon) => !!ref && limites.some((l) => dentroPoligono(aXY(lat, lon), l.xy)),
+    posicion: () => ultimaPos,
+    siguiendo: () => !!seguimiento,
+    avisoBolsillo: (texto) => { $('bol-grupo').textContent = texto || ''; },
+  };
 
   cargarDatos()
     .then(() => { if (!guardado.leer('bienvenida', false)) $('bienvenida').hidden = false; })

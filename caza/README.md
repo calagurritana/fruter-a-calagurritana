@@ -1,7 +1,13 @@
 # Coto Miralbueno · aviso de límites
 
 Web app para el móvil con el mapa del coto **LR-10222 (Aldeanueva de Ebro, S.D.C.
-Miralbueno)**. Sigue tu posición GPS y avisa con **pitidos, voz y vibración**:
+Miralbueno)**, para ti y tus amigos. Sigue tu posición GPS y avisa con **pitidos,
+voz y vibración** (en iPhone, pitidos y voz). Con **Grupo** os veis en el mapa y os
+mandáis avisos (ver más abajo).
+
+Dirección: **https://calagurritana.github.io/fruter-a-calagurritana/caza/**
+
+Avisos del límite:
 
 | Situación | Aviso |
 |---|---|
@@ -13,6 +19,38 @@ Miralbueno)**. Sigue tu posición GPS y avisa con **pitidos, voz y vibración**:
 La barra de arriba muestra siempre a cuántos metros está el límite y una flecha
 hacia él. En el mapa están también los 43 aparcamientos (con enlace «Cómo llegar»)
 y los puestos de zorzal.
+
+## Grupo: amigos en el mapa y avisos
+
+Pulsa **Grupo**:
+
+1. Uno escribe su nombre y pulsa **Crear grupo nuevo**. Sale un código como
+   `ABCD-EFGH-JK23`.
+2. **Invitar amigos** abre WhatsApp (o lo que elijas) con el enlace y el código.
+3. Cada amigo abre el enlace, pone su nombre y pulsa **Unirme**. Si usa la app
+   desde el icono de la pantalla de inicio, escribe el código a mano en «Código».
+4. Con el seguimiento en marcha, cada uno aparece en el mapa de los demás con su
+   nombre y color. La lista del grupo dice a qué distancia y hacia dónde está cada
+   uno, hace cuánto se actualizó y si está **fuera del coto**. Tocando un nombre,
+   el mapa va hasta él.
+5. **Avisar a todos:** «Pieza abatida», «Perro suelto», «Me voy» o un mensaje
+   escrito. Les suena, se lo dice la voz («Aviso de Juan: pieza abatida, a 300
+   metros al noreste») y aparece arriba con «Ver en el mapa».
+6. **Necesito ayuda** (hay que pulsarlo dos veces): alarma fuerte a todos, que se
+   repite cada 15 s durante 5 minutos o hasta pulsar «Vale», con tu posición
+   marcada en rojo y un botón para **llamar al 112**. Si es grave, llama tú al 112.
+
+**Privacidad:** posiciones, nombres y avisos van **cifrados** (AES-256) con una
+clave que sale del código del grupo; los servidores solo ven datos ilegibles.
+Quien tenga el código puede entrar, así que pásalo solo a los tuyos. «Compartir
+mi posición» se puede apagar, y **Salir del grupo** borra tu posición.
+
+**Servidores:** los mensajes van por dos servidores MQTT públicos y gratuitos a la
+vez (EMQX y HiveMQ), sin cuentas ni cuotas. No tienen garantía de servicio: si un
+día fallan los dos, la app sigue avisando del límite pero no del grupo. Si
+queréis algo más serio, se puede cambiar a un servidor propio sin tocar el resto.
+Con la app en segundo plano o el móvil bloqueado no llegan avisos; al volver a
+abrirla llegan los pendientes con «hace X min».
 
 ## Cómo usa el GPS
 
@@ -98,6 +136,8 @@ incluido (se reconocen por el nombre las manchas, los aparcamientos y los puesto
 ## Archivos
 
 - `index.html`, `app.js`, `app.css`: la app (sin compilar; Leaflet 1.9.4 en `vendor/`).
+- `grupo.js`: grupos (cifrado con Web Crypto y mensajería MQTT con mqtt.js 5.16.1 en `vendor/`).
+  Para probar con otro servidor: `…/caza/?broker=wss://servidor:puerto/ruta`.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.
 - `datos/coto-lr10222.geojson`: datos que usa la app.
 - `datos/coto-lr10222.kml` y `.gpx`: lo mismo para Google Earth, OruxMaps, Wikiloc,

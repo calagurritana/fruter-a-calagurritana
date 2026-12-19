@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Coto Miralbueno · Aviso de límites</title>
-<meta name="description" content="Mapa del coto de caza LR-10222 (Aldeanueva de Ebro) que sigue tu posición GPS y avisa con sonido, voz y vibración cuando te acercas al límite o sales del coto.">
+<meta name="description" content="Mapa del coto de caza LR-10222 (Aldeanueva de Ebro) que sigue tu posición GPS y avisa con sonido, voz y vibración cuando te acercas al límite o sales del coto. Con grupos para ver a los amigos en el mapa y mandaros avisos.">
 <meta name="theme-color" content="#1b1f1c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
@@ -35,12 +35,62 @@
 
 <nav id="barra">
   <button id="btn-seguir" class="principal" type="button">Empezar</button>
-  <button id="btn-centrar" type="button" title="Centrar en mi posición">Centrar</button>
+  <button id="btn-grupo" type="button" title="Amigos en el mapa y avisos al grupo">Grupo</button>
   <button id="btn-bolsillo" type="button" title="Pantalla negra para llevar el móvil en el bolsillo">Bolsillo</button>
   <button id="btn-ajustes" type="button" title="Ajustes">Ajustes</button>
 </nav>
 
-<section id="ajustes" class="hoja" hidden aria-label="Ajustes">
+<div id="aviso-grupo" role="alert" hidden>
+  <p id="ag-texto"></p>
+  <div class="ag-botones">
+    <button id="ag-ver" type="button">Ver en el mapa</button>
+    <a id="ag-112" href="tel:112" hidden>Llamar al 112</a>
+    <button id="ag-vale" type="button">Vale</button>
+  </div>
+</div>
+
+<section id="grupo" class="hoja hoja-abajo" hidden aria-label="Grupo">
+  <div class="hoja-cab">
+    <h2>Grupo</h2>
+    <button id="cerrar-grupo" type="button" class="sec">Cerrar</button>
+  </div>
+
+  <div id="g-fuera">
+    <p class="nota">Con un grupo veis en el mapa dónde está cada uno y os mandáis avisos. Todo va cifrado con el código del grupo: sin él nadie puede verlo.</p>
+    <label class="fila">Tu nombre <input id="g-nombre" type="text" maxlength="20" autocomplete="nickname" placeholder="Ej.: Aymane"></label>
+    <button id="g-crear" type="button" class="principal ancho">Crear grupo nuevo</button>
+    <h3>O únete al de un amigo</h3>
+    <label class="fila">Código <input id="g-codigo" type="text" maxlength="14" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JK23"></label>
+    <button id="g-unirme" type="button" class="sec">Unirme</button>
+  </div>
+
+  <div id="g-dentro" hidden>
+    <p class="codigo">Código del grupo: <b id="g-cod"></b><br><small>Tú apareces como <b id="g-yo"></b></small></p>
+    <p id="g-conexion" class="nota"></p>
+    <button id="g-invitar" type="button" class="sec">Invitar amigos (WhatsApp, mensaje…)</button>
+
+    <h3>Avisar a todos</h3>
+    <div class="avisos">
+      <button type="button" data-aviso="abatida">Pieza abatida</button>
+      <button type="button" data-aviso="perro">Perro suelto</button>
+      <button type="button" data-aviso="mevoy">Me voy</button>
+      <button type="button" data-aviso="ayuda" class="sos">Necesito ayuda</button>
+    </div>
+    <div class="fila-msg">
+      <input id="g-msg" type="text" maxlength="120" placeholder="Otro mensaje…" aria-label="Otro mensaje">
+      <button id="g-enviar" type="button">Enviar</button>
+    </div>
+    <p id="g-112" class="nota sos-nota" hidden>Si es grave, llama al <a href="tel:112">112</a> (emergencias).</p>
+
+    <h3>En el grupo</h3>
+    <ul id="g-lista"></ul>
+    <label class="fila"><span>Compartir mi posición<small>Solo mientras el seguimiento está en marcha</small></span>
+      <input id="g-compartir" type="checkbox"></label>
+    <button id="g-salir" type="button" class="sec">Salir del grupo</button>
+  </div>
+</section>
+
+<section id="ajustes" class="hoja hoja-abajo" hidden aria-label="Ajustes">
   <div class="hoja-cab">
     <h2>Ajustes</h2>
     <button id="cerrar-ajustes" type="button" class="sec">Cerrar</button>
@@ -90,6 +140,7 @@
     <h2>Coto LR-10222 · Miralbueno</h2>
     <p>El mapa sigue tu posición y te avisa con pitidos y voz (y vibración en Android) cuando te acercas al límite del coto, cuando sales de él y cuando entras en una mancha de caza mayor.</p>
     <p class="nota" id="bienvenida-precision"></p>
+    <p class="nota">Con <b>Grupo</b> veis a los amigos en el mapa y os mandáis avisos (pieza abatida, perro suelto, necesito ayuda…).</p>
     <p class="nota">Mantén la pantalla encendida: con el móvil bloqueado el navegador no lee el GPS.</p>
     <div class="consejo-iphone" hidden>
       <p><b>En iPhone, antes de salir:</b></p>
@@ -107,6 +158,7 @@
 <div id="bolsillo" data-nivel="parado" hidden>
   <strong id="bol-titulo"></strong>
   <span id="bol-detalle"></span>
+  <span id="bol-grupo"></span>
   <small>Pantalla negra para ahorrar batería: sigue avisando.<br>Mantén pulsado 2 segundos para salir.</small>
 </div>
 
@@ -117,5 +169,7 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="vendor/mqtt.min.js"></script>
+<script src="grupo.js"></script>
 </body>
 </html>
