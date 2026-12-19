@@ -1,18 +1,20 @@
 /* Service worker: guarda la app y los límites para abrirla sin cobertura,
-   y guarda los trozos de mapa (teselas) que se ven o se descargan. */
-const VERSION = 'coto-v4';
+   y guarda los trozos de mapa (teselas) que se ven o se descargan.
+   Con cobertura carga siempre la versión más nueva; sin ella, la guardada. */
+const VERSION = 'coto-v5';
 const APP = [
-  './', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest',
-  'icono-192.png', 'icono-512.png',
-  'grupo.js', 'vendor/mqtt.min.js',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/images/layers.png', 'vendor/images/layers-2x.png',
-  'datos/coto-lr10222.geojson',
+  './', 'index.html', 'app.js', 'app.css', 'grupo.js', 'manifest.webmanifest',
+  'icono-192.png', 'icono-512.png', 'datos/coto-lr10222.geojson',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/mqtt.min.js',
+  'vendor/images/layers.png', 'vendor/images/layers-2x.png',
 ];
 const TESELAS = 'teselas-v1';
 const HOSTS_TESELAS = ['www.ign.es', 'tile.openstreetmap.org'];
+const ESPERA_RED_MS = 3500;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP)).then(() => self.skipWaiting()));
+  // cache: 'reload' para no guardar copias viejas de la caché del navegador
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -21,30 +23,49 @@ self.addEventListener('activate', (e) => {
       .then(() => self.clients.claim()),
   );
 });
+
+async function teselas(req) {
+  const c = await caches.open(TESELAS);
+  const guardada = await c.match(req.url);
+  if (guardada) return guardada;
+  try {
+    const r = await fetch(req);
+    if (r.ok) c.put(req.url, r.clone());
+    return r;
+  } catch (err) {
+    return Response.error();
+  }
+}
+// Primero la red (comprobando si hay versión nueva); si tarda o no hay cobertura, la copia guardada.
+async function redPrimero(req) {
+  const c = await caches.open(VERSION);
+  const red = fetch(new Request(req.url, { cache: 'no-cache' })).then((r) => {
+    if (r.ok) c.put(req.url.split('#')[0], r.clone());
+    return r;
+  });
+  red.catch(() => {}); // si gana la copia guardada, el fallo de red no importa
+  try {
+    return await Promise.race([red, new Promise((_, no) => setTimeout(() => no(new Error('lenta')), ESPERA_RED_MS))]);
+  } catch (err) {
+    const guardada = await c.match(req, { ignoreSearch: true });
+    if (guardada) return guardada;
+    try { return await red; } catch (e2) { return Response.error(); }
+  }
+}
+// Librerías (no cambian): primero la copia guardada.
+async function guardadaPrimero(req) {
+  const c = await caches.open(VERSION);
+  const guardada = await c.match(req, { ignoreSearch: true });
+  if (guardada) return guardada;
+  const r = await fetch(req);
+  if (r.ok) c.put(req, r.clone());
+  return r;
+}
+
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (HOSTS_TESELAS.includes(u.hostname)) {
-    // Primero la copia guardada; si no hay, la red (y se guarda).
-    e.respondWith(caches.open(TESELAS).then(async (c) => {
-      const guardada = await c.match(e.request.url);
-      if (guardada) return guardada;
-      try {
-        const r = await fetch(e.request);
-        if (r.ok) c.put(e.request.url, r.clone());
-        return r;
-      } catch (err) {
-        return Response.error();
-      }
-    }));
-    return;
-  }
-  if (u.origin === self.location.origin) {
-    // La copia guardada al momento y se actualiza por detrás para la próxima vez.
-    e.respondWith(caches.open(VERSION).then(async (c) => {
-      const guardada = await c.match(e.request, { ignoreSearch: true });
-      const red = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => guardada);
-      return guardada || red;
-    }));
-  }
+  if (HOSTS_TESELAS.includes(u.hostname)) { e.respondWith(teselas(e.request)); return; }
+  if (u.origin !== self.location.origin) return;
+  e.respondWith(u.pathname.includes('/vendor/') ? guardadaPrimero(e.request) : redPrimero(e.request));
 });

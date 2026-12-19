@@ -5,6 +5,8 @@
 {
   const $ = (id) => document.getElementById(id);
   const DATOS_URL = 'datos/coto-lr10222.geojson';
+  const VERSION_APP = '5 (19-12-2026)';
+  let recargaPendiente = false;
   const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ES_IOS) document.querySelectorAll('.consejo-iphone').forEach((e) => { e.hidden = false; });
   const PREFIJO = 'cotoMiralbueno.v1.';
@@ -650,6 +652,7 @@
     salirBolsillo();
     mapa.removeLayer(lineaCerca);
     dispatchEvent(new CustomEvent('coto:parado'));
+    if (recargaPendiente) setTimeout(() => location.reload(), 1500);
   }
   document.addEventListener('visibilitychange', () => {
     if (!seguimiento) return;
@@ -814,7 +817,22 @@
     .then(() => { if (!guardado.leer('bienvenida', false)) $('bienvenida').hidden = false; })
     .catch((err) => mensaje(err.message));
 
+  // Actualizaciones: al instalarse una versión nueva, la app se recarga sola
+  // (si estás siguiendo el GPS, espera a que pulses «Parar» para no cortarte).
+  $('version').textContent = VERSION_APP;
   if ('serviceWorker' in navigator) {
-    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    const habiaVersion = !!navigator.serviceWorker.controller;
+    let recargando = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!habiaVersion || recargando) return;
+      if (seguimiento) { recargaPendiente = true; mensaje('Hay una versión nueva de la app: se cargará al pulsar «Parar».'); return; }
+      recargando = true;
+      location.reload();
+    });
+    addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+    });
   }
 }
