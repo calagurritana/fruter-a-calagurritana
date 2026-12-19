@@ -16,7 +16,10 @@
 <body>
 
 <header id="estado" data-nivel="parado">
-  <svg id="flecha" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L32 34 L20 27 L8 34 Z"/></svg>
+  <div id="flecha-caja" aria-hidden="true">
+    <svg id="flecha" viewBox="0 0 40 40"><path d="M20 3 L32 34 L20 27 L8 34 Z"/></svg>
+    <small id="flecha-modo"></small>
+  </div>
   <div id="est-texto">
     <strong id="est-titulo">Seguimiento parado</strong>
     <span id="est-detalle">Pulsa «Empezar» para que el mapa siga tu posición y te avise.</span>
@@ -31,6 +34,7 @@
 <nav id="barra">
   <button id="btn-seguir" class="principal" type="button">Empezar</button>
   <button id="btn-centrar" type="button" title="Centrar en mi posición">Centrar</button>
+  <button id="btn-bolsillo" type="button" title="Pantalla negra para llevar el móvil en el bolsillo">Bolsillo</button>
   <button id="btn-ajustes" type="button" title="Ajustes">Ajustes</button>
 </nav>
 
@@ -73,7 +77,7 @@
     <input id="cfg-prueba" type="checkbox"></label>
 
   <h3>Importante</h3>
-  <p class="nota" id="aviso-legal">El límite está digitalizado del plano de la sociedad de cazadores. Es una ayuda: no sustituye a la señalización del coto ni a tu propio criterio, y el GPS del móvil puede fallar varios metros (más bajo arbolado o en barrancos). Con la pantalla bloqueada el navegador deja de leer el GPS: la app mantiene la pantalla encendida mientras sigue tu posición.</p>
+  <p class="nota" id="aviso-legal">El límite está digitalizado del plano de la sociedad de cazadores. Es una ayuda: no sustituye a la señalización del coto ni a tu propio criterio, y el GPS del móvil puede fallar varios metros (más bajo arbolado o en barrancos). Con la pantalla bloqueada el navegador deja de leer el GPS: la app mantiene la pantalla encendida mientras sigue tu posición. Para llevarlo en el bolsillo usa «Bolsillo» (pantalla negra) y bloquea el giro de pantalla.</p>
 </section>
 
 <div id="bienvenida" class="modal" hidden>
@@ -84,6 +88,12 @@
     <p class="nota">Mantén la pantalla encendida: con el móvil bloqueado el navegador no lee el GPS.</p>
     <button id="btn-entendido" type="button" class="principal">Entendido</button>
   </div>
+</div>
+
+<div id="bolsillo" data-nivel="parado" hidden>
+  <strong id="bol-titulo"></strong>
+  <span id="bol-detalle"></span>
+  <small>Pantalla negra para ahorrar batería: sigue avisando.<br>Mantén pulsado 2 segundos para salir.</small>
 </div>
 
 <div id="mensaje" role="status" aria-live="polite" hidden></div>

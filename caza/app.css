@@ -38,10 +38,14 @@ body {
 #estado[data-nivel="aviso"] { background: var(--aviso); }
 #estado[data-nivel="peligro"] { background: var(--peligro); }
 #estado[data-nivel="fuera"] { background: var(--fuera); animation: parpadeo 1s steps(2) infinite; }
+#estado[data-nivel="espera"] { background: #6b5600; }
 @keyframes parpadeo { 50% { background: #5c0010; } }
 @media (prefers-reduced-motion: reduce) { #estado[data-nivel="fuera"] { animation: none; } }
-#flecha { width: 44px; height: 44px; flex: none; fill: #fff; transition: transform .4s; visibility: hidden; }
-#estado.con-flecha #flecha { visibility: visible; }
+#flecha-caja { display: grid; justify-items: center; flex: none; width: 52px; visibility: hidden; }
+#estado.con-flecha #flecha-caja { visibility: visible; }
+#flecha { width: 44px; height: 44px; fill: #fff; transition: transform .4s; }
+#flecha-modo { font-size: 11px; line-height: 1; opacity: .9; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #flecha { transition: none; } }
 #est-texto { display: grid; flex: 1; }
 #est-titulo { font-size: clamp(20px, 5.5vw, 28px); line-height: 1.1; }
 #est-detalle { font-size: 15px; opacity: .95; }
@@ -60,8 +64,8 @@ body {
 /* Barra inferior */
 #barra {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 6px;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   background: var(--fondo);
   z-index: 1000;
@@ -79,6 +83,8 @@ button, .archivo {
   background: #3a423d;
   cursor: pointer;
 }
+#barra button { padding: 8px 4px; font-size: 15px; }
+#barra button.principal { font-size: 18px; }
 button.principal { background: var(--naranja); color: #111; font-size: 19px; }
 button.principal.activo { background: #e8e8e8; }
 button.sec { width: 100%; margin: 6px 0; background: #e9ecea; color: var(--hoja-tinta); }
@@ -131,6 +137,30 @@ button:focus-visible, input:focus-visible, select:focus-visible, .archivo:focus-
 .modal .hoja { max-width: 460px; border-radius: 16px; }
 .modal p { margin: 10px 0; }
 .modal button { width: 100%; margin-top: 8px; }
+
+#bolsillo {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: #000;
+  color: #8a8a8a;
+  text-align: center;
+  border: 10px solid #000;
+  user-select: none;
+  touch-action: none;
+  z-index: 4000;
+}
+#bolsillo strong { font-size: 30px; line-height: 1.1; }
+#bolsillo span { font-size: 18px; max-width: 26em; }
+#bolsillo small { font-size: 14px; color: #555; margin-top: 30px; }
+#bolsillo[data-nivel="aviso"] { border-color: var(--aviso); }
+#bolsillo[data-nivel="peligro"] { border-color: var(--peligro); color: #fff; }
+#bolsillo[data-nivel="fuera"] { border-color: var(--fuera); color: #fff; background: #3a0008; }
+#bolsillo[data-nivel="espera"] { border-color: #6b5600; }
 
 #mensaje {
   position: fixed;

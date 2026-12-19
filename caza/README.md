@@ -14,6 +14,24 @@ La barra de arriba muestra siempre a cuántos metros está el límite y una flec
 hacia él. En el mapa están también los 43 aparcamientos (con enlace «Cómo llegar»)
 y los puestos de zorzal.
 
+## Cómo usa el GPS
+
+- **GPS de alta precisión** (no la ubicación aproximada por antenas o wifi), con
+  una lectura nueva cada segundo aproximadamente.
+- **Lecturas malas fuera:** si el error del GPS pasa de 100 m («GPS impreciso») no
+  se usa para avisar, y los saltos imposibles (más de 60 m/s) se ignoran.
+- **Vigila la señal:** si pasan 15 s sin lectura pide una posición nueva; si pasan
+  30 s, avisa por voz «se ha perdido la señal GPS» (para que sepas que en ese
+  momento no estás protegido) y vuelve a avisar cuando se recupera.
+- **Rumbo de marcha:** con tu dirección y velocidad calcula cuándo cruzarías el
+  límite. Si vas deprisa (en coche, por ejemplo) avisa antes de llegar a los 100 m:
+  «lo cruzarás en unos 20 segundos». Fuera del coto te dice si vas bien o te
+  alejas: «date la vuelta», «gira a la derecha», «sigue recto».
+- **Brújula:** si el móvil tiene brújula, la flecha de arriba apunta al límite
+  según hacia dónde miras con el móvil (pone «brújula»); si no, va con el norte
+  arriba, como el mapa (pone «norte ↑»).
+- **Modo prudente** (activado): resta el error del GPS a la distancia para avisar antes.
+
 ## Cómo usarla
 
 1. Abre la dirección de la app en el móvil (ver «Publicarla» abajo).
@@ -21,13 +39,18 @@ y los puestos de zorzal.
    inicio»; en iPhone, botón Compartir › «Añadir a pantalla de inicio».
 3. Con cobertura, entra en **Ajustes › Guardar el mapa del coto** (unas 1.400
    teselas de la ortofoto; tarda un minuto). Así funciona en el monte sin datos.
-4. En el coto, pulsa **Empezar** y da permiso de ubicación. Pulsa **Probar aviso**
-   para comprobar el volumen.
+4. En el coto, pulsa **Empezar** y da permiso de ubicación **precisa** (en Android,
+   activa también «Ubicación de Google: precisión» en los ajustes del móvil). Pulsa
+   **Probar aviso** para comprobar el volumen.
 
 **Importante:** con la pantalla bloqueada el navegador deja de leer el GPS y no
-avisa. La app mantiene la pantalla encendida mientras sigue tu posición; lleva el
-móvil con batería (o una batería externa). En iPhone no hay vibración desde la web:
-quedan los pitidos y la voz.
+avisa. La app mantiene la pantalla encendida mientras sigue tu posición. Para
+llevar el móvil en el bolsillo pulsa **Bolsillo**: la pantalla se pone negra (gasta
+mucho menos en móviles con pantalla OLED), ignora los toques sin querer y sigue
+avisando; para salir, mantén pulsado 2 segundos. Si la app pasa a segundo plano,
+te deja una notificación avisando de que los avisos están en pausa. Lleva batería
+de sobra (o una batería externa). En iPhone no hay vibración desde la web: quedan
+los pitidos y la voz.
 
 **Probar en casa:** Ajustes › Modo prueba, pulsa Empezar y toca el mapa para
 simular que estás en ese punto.

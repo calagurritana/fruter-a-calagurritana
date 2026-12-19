@@ -336,6 +336,7 @@
     fuera: { pitidos: [4, 1760, 0.35], vibra: [800, 200, 800, 200, 800] },
     mancha: { pitidos: [2, 660, 0.4], vibra: [600, 200, 600] },
     vuelta: { pitidos: [1, 700, 0.25], vibra: [150] },
+    gps: { pitidos: [3, 440, 0.3], vibra: [300, 300, 300, 300, 300] },
   };
   function avisar(tipo, texto) {
     const a = AVISOS[tipo];
@@ -345,11 +346,55 @@
     notificar('Coto Miralbueno', texto);
   }
 
-  // ---------- Estado y evaluación de la posición ----------
+  // ---------- Estado en pantalla (barra superior y modo bolsillo) ----------
+  let rumboLimite = null; // grados hacia el punto del límite más cercano
+  function pintarEstado(nivelVista, titulo, detalle) {
+    $('estado').dataset.nivel = nivelVista;
+    $('est-titulo').textContent = titulo;
+    $('est-detalle').textContent = detalle;
+    $('bolsillo').dataset.nivel = nivelVista;
+    $('bol-titulo').textContent = titulo;
+    $('bol-detalle').textContent = detalle;
+  }
+  function pintarFlecha() {
+    const est = $('estado');
+    if (rumboLimite == null) { est.classList.remove('con-flecha'); return; }
+    est.classList.add('con-flecha');
+    const conBrujula = brujula != null && Date.now() - brujulaHora < 3000;
+    $('flecha').style.transform = `rotate(${conBrujula ? rumboLimite - brujula : rumboLimite}deg)`;
+    $('flecha-modo').textContent = conBrujula ? 'brújula' : 'norte ↑';
+  }
+
+  // ---------- Brújula: la flecha apunta al límite según hacia dónde miras con el móvil ----------
+  let brujula = null, brujulaHora = 0;
+  function alOrientar(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) h = e.webkitCompassHeading; // iPhone
+    else if (e.absolute && e.alpha != null) h = 360 - e.alpha; // Android
+    if (h == null) return;
+    h = (h + ((screen.orientation && screen.orientation.angle) || 0) + 360) % 360;
+    if (brujula == null) brujula = h;
+    else brujula = (brujula + 0.25 * ((((h - brujula) % 360) + 540) % 360 - 180) + 360) % 360;
+    brujulaHora = Date.now();
+    pintarFlecha();
+  }
+  async function activarBrujula() {
+    try {
+      // iPhone (y Chrome reciente) piden permiso; si no lo dan, simplemente no llegan datos
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        await DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+    } catch { /* sin permiso */ }
+    // Sin datos de brújula la flecha va con el norte arriba, como el mapa
+    addEventListener('deviceorientationabsolute', alOrientar);
+    addEventListener('deviceorientation', alOrientar);
+  }
+
+  // ---------- Evaluación de la posición ----------
   const GRAVEDAD = { ok: 0, aviso: 1, peligro: 2, fuera: 3 };
   const REPETIR_MS = { fuera: 15000, peligro: 30000 };
   const HISTERESIS = 10; // metros para no saltar de nivel con el ruido del GPS
-  let nivel = null, ultimoAviso = 0, enMancha = null, ultimaPos = null;
+  let nivel = null, ultimoAviso = 0, enMancha = null, ultimaPos = null, avisoRumboHora = 0;
 
   function calcularNivel(dentro, margen, d, anterior) {
     const h = anterior != null && GRAVEDAD[anterior] > 0 ? HISTERESIS : 0;
@@ -358,6 +403,30 @@
     if (margen < cfg.peligro + (GRAVEDAD[anterior] >= 2 ? h : 0)) return 'peligro';
     if (margen < cfg.aviso + (GRAVEDAD[anterior] >= 1 ? h : 0)) return 'aviso';
     return 'ok';
+  }
+  // Distancia, siguiendo el rumbo de marcha, hasta cruzar el límite
+  function distanciaHastaCruce(p, grados) {
+    const r = (grados * Math.PI) / 180, dx = Math.sin(r), dy = Math.cos(r);
+    let mejor = Infinity;
+    for (const l of limites) for (const anillo of l.xy) {
+      for (let i = 0; i < anillo.length - 1; i++) {
+        const a = anillo[i], b = anillo[i + 1];
+        const ex = b[0] - a[0], ey = b[1] - a[1];
+        const den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const wx = a[0] - p[0], wy = a[1] - p[1];
+        const t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+        if (t > 0 && u >= 0 && u <= 1 && t < mejor) mejor = t;
+      }
+    }
+    return mejor;
+  }
+  const difAngulo = (a, b) => ((((b - a) % 360) + 540) % 360) - 180; // de a hacia b, -180..180
+  function consejoVuelta(dif) {
+    const a = Math.abs(dif);
+    if (a < 45) return 'Vas bien, sigue recto.';
+    if (a > 135) return 'Te estás alejando: date la vuelta.';
+    return dif > 0 ? 'Gira a la derecha.' : 'Gira a la izquierda.';
   }
 
   function evaluar(pos) {
@@ -373,19 +442,24 @@
     const margen = cfg.prudente ? Math.max(0, cerca.d - (acc || 0)) : cerca.d;
     const nuevo = calcularNivel(dentro, margen, cerca.d, nivel);
     const g = rumbo(p, cerca.q), s = sector(g);
+    rumboLimite = g;
+
+    // Rumbo de marcha: hacia dónde vas y cuándo cruzarías el límite
+    let consejo = '', cruce = Infinity;
+    if (movimiento) {
+      if (nuevo === 'fuera') consejo = consejoVuelta(difAngulo(movimiento.rumbo, g));
+      else cruce = distanciaHastaCruce(p, movimiento.rumbo) / movimiento.v;
+    }
 
     // Interfaz
-    const est = $('estado');
-    est.dataset.nivel = nuevo;
-    est.classList.add('con-flecha');
-    $('flecha').style.transform = `rotate(${g}deg)`;
-    if (nuevo === 'fuera') {
-      $('est-titulo').textContent = 'FUERA DEL COTO';
-      $('est-detalle').textContent = `Vuelve hacia el ${PUNTOS[s]}: el límite está a ${metros(cerca.d)}`;
-    } else {
-      $('est-titulo').textContent = nuevo === 'ok' ? 'Dentro del coto' : nuevo === 'aviso' ? 'Cerca del límite' : 'Muy cerca del límite';
-      $('est-detalle').textContent = `Límite a ${metros(cerca.d)} hacia el ${PUNTOS_CORTOS[s]}`;
+    let detalle;
+    if (nuevo === 'fuera') detalle = `Vuelve hacia el ${PUNTOS[s]}: el límite está a ${metros(cerca.d)}. ${consejo}`.trim();
+    else {
+      detalle = `Límite a ${metros(cerca.d)} hacia el ${PUNTOS_CORTOS[s]}`;
+      if (cruce < 90) detalle += ` · vas hacia él: lo cruzas en ~${Math.max(1, Math.round(cruce))} s`;
     }
+    pintarEstado(nuevo, nuevo === 'fuera' ? 'FUERA DEL COTO' : nuevo === 'ok' ? 'Dentro del coto' : nuevo === 'aviso' ? 'Cerca del límite' : 'Muy cerca del límite', detalle);
+    pintarFlecha();
     $('est-gps').textContent = acc ? `GPS ±${Math.round(acc)} m` : '';
     lineaCerca.setLatLngs([[lat, lon], aLL(...cerca.q)]);
     if (!mapa.hasLayer(lineaCerca)) lineaCerca.addTo(mapa);
@@ -393,7 +467,7 @@
     // Avisos: al empezar, al empeorar, al volver al coto y repetidos mientras sigas fuera o muy cerca
     const ahora = Date.now();
     const txt = {
-      fuera: `Atención: estás fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros.`,
+      fuera: `Atención: estás fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros. ${consejo}`.trim(),
       peligro: `Cuidado: estás a ${Math.round(cerca.d)} metros del límite del coto, hacia el ${PUNTOS[s]}.`,
       aviso: `Aviso: límite del coto a ${Math.round(cerca.d)} metros, hacia el ${PUNTOS[s]}.`,
     };
@@ -403,8 +477,12 @@
       avisar('vuelta', 'Has vuelto a entrar en el coto.');
       ultimoAviso = ahora;
     } else if (nuevo === nivel && REPETIR_MS[nuevo] && ahora - ultimoAviso > REPETIR_MS[nuevo]) {
-      avisar(nuevo, nuevo === 'fuera' ? `Sigues fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros.` : `Sigues a ${Math.round(cerca.d)} metros del límite.`);
+      avisar(nuevo, nuevo === 'fuera' ? `Sigues fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros. ${consejo}`.trim() : `Sigues a ${Math.round(cerca.d)} metros del límite.`);
       ultimoAviso = ahora;
+    } else if (nuevo === 'ok' && cruce < 30 && ahora - avisoRumboHora > 60000) {
+      // Vas deprisa (en coche o corriendo) hacia el límite: aviso antes de llegar a la franja de aviso
+      avisar('aviso', `Vas hacia el límite del coto: lo cruzarás en unos ${Math.max(1, Math.round(cruce))} segundos.`);
+      avisoRumboHora = ahora;
     }
     nivel = nuevo;
 
@@ -417,11 +495,67 @@
     if (nombreM) $('mancha').textContent = `Mancha de caza mayor${m.nombre ? ' «' + m.nombre + '»' : ''}: la caza menor no está autorizada aquí`;
   }
 
-  // ---------- Seguimiento GPS ----------
+  // ---------- GPS: filtrado de lecturas, rumbo de marcha y vigilancia de la señal ----------
+  const GPS = {
+    PRECISION_MAX: 100,   // m: lecturas peores (antenas de móvil, wifi) no cuentan para avisar
+    VELOCIDAD_MAX: 60,    // m/s: saltos más rápidos que esto son errores del GPS
+    SONDEO_MS: 15000,     // sin lecturas en este tiempo se pide una posición nueva
+    SIN_SENAL_MS: 30000,  // sin lecturas buenas en este tiempo se avisa de que no hay GPS
+    ARRANQUE_MS: 60000,   // margen para el primer arranque del GPS
+  };
   const marcador = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#0a84ff', fillOpacity: 1 });
   const circuloPrecision = L.circle([0, 0], { radius: 1, color: '#0a84ff', weight: 1, fillOpacity: 0.12, interactive: false });
   const lineaCerca = L.polyline([], { color: '#fff', weight: 2, dashArray: '4 6', interactive: false });
   let seguimiento = null, seguir = true, bloqueo = null;
+  let historial = [], movimiento = null, descartes = 0;
+  let ultimoFix = 0, senalPerdida = false, sondeando = false, vigia = null;
+
+  function calcularMovimiento(c, t) {
+    if (Number.isFinite(c.speed) && Number.isFinite(c.heading) && c.speed > 0.7) return { v: c.speed, rumbo: c.heading };
+    const act = historial[historial.length - 1];
+    for (let i = historial.length - 2; i >= 0; i--) {
+      const h = historial[i];
+      const dt = (t - h.t) / 1000;
+      if (dt > 30) break;
+      const d = Math.hypot(act.x - h.x, act.y - h.y);
+      if (d >= 15 && d > (act.acc + h.acc) / 2) {
+        const v = d / dt;
+        return v > 0.5 && v < GPS.VELOCIDAD_MAX ? { v, rumbo: rumbo([h.x, h.y], [act.x, act.y]) } : null;
+      }
+    }
+    return null;
+  }
+
+  function alRecibirFix(fix) {
+    const c = fix.coords, t = fix.timestamp || Date.now();
+    const lat = c.latitude, lon = c.longitude, acc = c.accuracy || 0;
+    if (acc > GPS.PRECISION_MAX) {
+      // Posición aproximada: se dibuja, pero no se avisa con ella
+      marcador.setLatLng([lat, lon]);
+      circuloPrecision.setLatLng([lat, lon]).setRadius(acc);
+      if (!mapa.hasLayer(marcador)) { circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
+      $('est-gps').textContent = `GPS ±${Math.round(acc)} m`;
+      if (!ultimaPos || Date.now() - ultimoFix > GPS.SONDEO_MS) pintarEstado('espera', 'GPS impreciso', `Error de ±${Math.round(acc)} m: esperando mejor señal. Sal a cielo abierto.`);
+      return;
+    }
+    if (ref) {
+      const q = aXY(lat, lon), prev = historial[historial.length - 1];
+      if (prev) {
+        const dt = Math.max(1, (t - prev.t) / 1000), d = Math.hypot(q[0] - prev.x, q[1] - prev.y);
+        if (d / dt > GPS.VELOCIDAD_MAX && d > acc + prev.acc) {
+          if (++descartes < 3) return; // salto imposible: se ignora
+          historial = []; // tres seguidas: la posición nueva es buena; el rumbo se calcula desde aquí
+        }
+      }
+      descartes = 0;
+      historial.push({ x: q[0], y: q[1], t, acc });
+      while (historial.length && t - historial[0].t > 60000) historial.shift();
+      movimiento = calcularMovimiento(c, t);
+    }
+    ultimoFix = Date.now();
+    if (senalPerdida) { senalPerdida = false; avisar('vuelta', 'Señal GPS recuperada.'); }
+    nuevaPosicion(lat, lon, acc);
+  }
 
   function nuevaPosicion(lat, lon, acc) {
     ultimaPos = { lat, lon, acc };
@@ -431,6 +565,30 @@
     if (seguir) mapa.setView([lat, lon], Math.max(mapa.getZoom(), 15), { animate: true });
     evaluar(ultimaPos);
   }
+
+  function pedirPosicion() {
+    if (sondeando || typeof seguimiento !== 'number') return;
+    sondeando = true;
+    navigator.geolocation.getCurrentPosition(
+      (f) => { sondeando = false; if (typeof seguimiento === 'number') alRecibirFix(f); },
+      () => { sondeando = false; },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+    );
+  }
+  function vigilar() {
+    if (typeof seguimiento !== 'number' || document.hidden) return;
+    const sin = Date.now() - ultimoFix;
+    if (sin > GPS.SONDEO_MS) pedirPosicion();
+    if (sin > GPS.SIN_SENAL_MS) {
+      $('est-gps').textContent = `Sin GPS ${Math.round(sin / 1000)} s`;
+      pintarEstado('espera', 'Sin señal GPS', `Última posición hace ${Math.round(sin / 1000)} s. Los avisos no funcionan hasta que vuelva: sal a cielo abierto.`);
+      if (!senalPerdida) {
+        senalPerdida = true;
+        avisar('gps', 'Atención: se ha perdido la señal GPS. Los avisos del límite no funcionan hasta que vuelva.');
+      }
+    }
+  }
+
   async function mantenerPantalla() {
     try { if ('wakeLock' in navigator && !bloqueo && document.visibilityState === 'visible') { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.addEventListener('release', () => { bloqueo = null; }); } } catch { bloqueo = null; }
   }
@@ -438,47 +596,74 @@
     prepararAudio();
     if ('speechSynthesis' in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* nada */ } }
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    activarBrujula();
     seguir = true;
-    nivel = null; enMancha = null;
+    nivel = null; enMancha = null; historial = []; movimiento = null; senalPerdida = false; descartes = 0; ultimaPos = null;
     $('btn-seguir').textContent = 'Parar';
     $('btn-seguir').classList.add('activo');
     mantenerPantalla();
     if (cfg.prueba) {
       seguimiento = 'prueba';
-      $('est-titulo').textContent = 'Modo prueba';
-      $('est-detalle').textContent = 'Toca el mapa para simular tu posición.';
+      pintarEstado('parado', 'Modo prueba', 'Toca el mapa para simular tu posición.');
       return;
     }
     if (!('geolocation' in navigator)) { mensaje('Este navegador no da la posición GPS.'); parar(); return; }
-    $('est-titulo').textContent = 'Buscando GPS…';
-    $('est-detalle').textContent = 'Sal a cielo abierto si tarda.';
+    pintarEstado('espera', 'Buscando GPS…', 'Sal a cielo abierto si tarda. La primera vez puede tardar un minuto.');
+    ultimoFix = Date.now() + GPS.ARRANQUE_MS - GPS.SIN_SENAL_MS;
     seguimiento = navigator.geolocation.watchPosition(
-      (p) => nuevaPosicion(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+      alRecibirFix,
       (e) => {
-        if (e.code === 1) { mensaje('Sin permiso de ubicación. Actívalo para esta web en los ajustes del navegador.'); parar(); }
-        else $('est-detalle').textContent = 'Sin señal GPS todavía…';
+        if (e.code === 1) { mensaje('Sin permiso de ubicación. Actívalo para esta web en los ajustes del navegador (ubicación precisa).'); parar(); }
       },
-      { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 },
     );
+    vigia = setInterval(vigilar, 5000);
   }
   function parar() {
     if (typeof seguimiento === 'number') navigator.geolocation.clearWatch(seguimiento);
-    seguimiento = null; nivel = null; enMancha = null;
+    clearInterval(vigia); vigia = null;
+    seguimiento = null; nivel = null; enMancha = null; rumboLimite = null; movimiento = null;
     if (bloqueo) { bloqueo.release().catch(() => {}); bloqueo = null; }
     $('btn-seguir').textContent = 'Empezar';
     $('btn-seguir').classList.remove('activo');
-    const est = $('estado');
-    est.dataset.nivel = 'parado';
-    est.classList.remove('con-flecha');
-    $('est-titulo').textContent = 'Seguimiento parado';
-    $('est-detalle').textContent = 'Pulsa «Empezar» para que el mapa siga tu posición y te avise.';
+    pintarEstado('parado', 'Seguimiento parado', 'Pulsa «Empezar» para que el mapa siga tu posición y te avise.');
+    pintarFlecha();
     $('est-gps').textContent = '';
     $('mancha').hidden = true;
+    salirBolsillo();
     mapa.removeLayer(lineaCerca);
   }
-  document.addEventListener('visibilitychange', () => { if (seguimiento && document.visibilityState === 'visible') mantenerPantalla(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!seguimiento) return;
+    if (document.visibilityState === 'visible') {
+      mantenerPantalla();
+      if (typeof seguimiento === 'number') { ultimoFix = Math.max(ultimoFix, Date.now() - GPS.SONDEO_MS); pedirPosicion(); }
+    } else if (typeof seguimiento === 'number') {
+      notificar('Coto Miralbueno', 'Con la pantalla apagada o la app en segundo plano, el aviso de límites queda en pausa. Vuelve a abrirla.');
+    }
+  });
   mapa.on('dragstart', () => { seguir = false; });
-  mapa.on('click', (e) => { if (seguimiento === 'prueba') { seguir = false; nuevaPosicion(e.latlng.lat, e.latlng.lng, 8); } });
+  mapa.on('click', (e) => {
+    if (seguimiento !== 'prueba') return;
+    seguir = false;
+    alRecibirFix({ coords: { latitude: e.latlng.lat, longitude: e.latlng.lng, accuracy: 8, speed: null, heading: null }, timestamp: Date.now() });
+  });
+
+  // ---------- Modo bolsillo: pantalla negra (ahorra batería) sin dejar de avisar ----------
+  let pulsacion = null;
+  function entrarBolsillo() {
+    if (!seguimiento) { mensaje('Pulsa «Empezar» antes de pasar al modo bolsillo.'); return; }
+    $('bolsillo').hidden = false;
+    mantenerPantalla();
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+  function salirBolsillo() {
+    $('bolsillo').hidden = true;
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  $('btn-bolsillo').addEventListener('click', entrarBolsillo);
+  $('bolsillo').addEventListener('pointerdown', () => { clearTimeout(pulsacion); pulsacion = setTimeout(salirBolsillo, 1500); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bolsillo').addEventListener(ev, () => clearTimeout(pulsacion));
 
   // ---------- Mapa sin cobertura: guarda las teselas del coto en caché ----------
   const CACHE_TESELAS = 'teselas-v1';
