@@ -52,6 +52,25 @@ te deja una notificación avisando de que los avisos están en pausa. Lleva bate
 de sobra (o una batería externa). En iPhone no hay vibración desde la web: quedan
 los pitidos y la voz.
 
+### En iPhone
+
+1. Abre la dirección en **Safari** y pulsa Compartir › **Añadir a pantalla de
+   inicio**. Usa siempre ese icono: la app instalada guarda sus datos (mapa sin
+   cobertura, ajustes) aparte de Safari.
+2. Ajustes del iPhone › Pantalla y brillo › Bloqueo automático › **Nunca** mientras
+   cazas (vuelve a ponerlo después). Es lo que de verdad evita que se apague.
+3. Ajustes › Privacidad y seguridad › Localización: activada, y en «Sitios web de
+   Safari» elige «Mientras se usa» con **Ubicación exacta**.
+4. No uses el **modo de bajo consumo**: fuerza el bloqueo a los 30 s.
+5. Desde el icono, con cobertura: Ajustes › **Guardar el mapa del coto**. Si pasas
+   días sin abrirla, repítelo antes de salir (solo baja lo que falte).
+6. Al pulsar Empezar acepta la **ubicación** y el **movimiento** (brújula).
+7. No hay vibración: avisa con pitidos y voz, así que sube el volumen. La app pide
+   que suenen aunque el interruptor de silencio esté puesto (iOS 16.4 o posterior);
+   si no los oyes, quita el silencio.
+8. Además del bloqueo de pantalla de la web, en iPhone reproduce un vídeo negro
+   mudo en bucle (invisible) que también ayuda a que la pantalla no se apague.
+
 **Probar en casa:** Ajustes › Modo prueba, pulsa Empezar y toca el mapa para
 simular que estás en ese punto.
 

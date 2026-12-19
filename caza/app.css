@@ -134,7 +134,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .archivo:focus-
   background: rgba(0,0,0,.6);
   z-index: 3000;
 }
-.modal .hoja { max-width: 460px; border-radius: 16px; }
+.modal .hoja { max-width: 460px; max-height: 90vh; border-radius: 16px; }
 .modal p { margin: 10px 0; }
 .modal button { width: 100%; margin-top: 8px; }
 
@@ -161,6 +161,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, .archivo:focus-
 #bolsillo[data-nivel="peligro"] { border-color: var(--peligro); color: #fff; }
 #bolsillo[data-nivel="fuera"] { border-color: var(--fuera); color: #fff; background: #3a0008; }
 #bolsillo[data-nivel="espera"] { border-color: #6b5600; }
+
+#despierto { position: fixed; width: 1px; height: 1px; left: 0; bottom: 0; opacity: .01; pointer-events: none; }
+.consejo-iphone ol { margin: 4px 0 8px; padding-left: 20px; }
+.consejo-iphone li { margin: 4px 0; font-size: 14px; }
 
 #mensaje {
   position: fixed;

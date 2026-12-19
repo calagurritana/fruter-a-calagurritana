@@ -1,6 +1,6 @@
 /* Service worker: guarda la app y los límites para abrirla sin cobertura,
    y guarda los trozos de mapa (teselas) que se ven o se descargan. */
-const VERSION = 'coto-v2';
+const VERSION = 'coto-v3';
 const APP = [
   './', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest',
   'icono-192.png', 'icono-512.png',

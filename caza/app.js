@@ -5,6 +5,8 @@
 {
   const $ = (id) => document.getElementById(id);
   const DATOS_URL = 'datos/coto-lr10222.geojson';
+  const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ES_IOS) document.querySelectorAll('.consejo-iphone').forEach((e) => { e.hidden = false; });
   const PREFIJO = 'cotoMiralbueno.v1.';
 
   // ---------- Preferencias (localStorage puede no estar disponible) ----------
@@ -292,6 +294,8 @@
   // ---------- Avisos: pitidos, voz, vibración y notificación ----------
   let audio = null;
   function prepararAudio() {
+    // iPhone: que los pitidos suenen aunque el interruptor de silencio esté puesto (iOS 16.4+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* iOS antiguo */ }
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume();
@@ -299,6 +303,7 @@
   }
   function pitidos(n, frec, dur) {
     if (!cfg.sonido || !audio) return;
+    if (audio.state !== 'running') audio.resume().catch(() => {});
     const t0 = audio.currentTime + 0.05;
     for (let i = 0; i < n; i++) {
       const o = audio.createOscillator(), g = audio.createGain();
@@ -589,14 +594,22 @@
     }
   }
 
+  // Pantalla encendida: Wake Lock y, en iPhone o sin Wake Lock, además un vídeo negro mudo en bucle
+  const VIDEO_DESPIERTO = ES_IOS || !('wakeLock' in navigator);
+  function videoDespierto(encender) {
+    const v = $('despierto');
+    try { if (encender && VIDEO_DESPIERTO) v.play()?.catch(() => {}); else v.pause(); } catch { /* sin vídeo */ }
+  }
   async function mantenerPantalla() {
+    videoDespierto(true);
     try { if ('wakeLock' in navigator && !bloqueo && document.visibilityState === 'visible') { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.addEventListener('release', () => { bloqueo = null; }); } } catch { bloqueo = null; }
   }
   function empezar() {
+    activarBrujula(); // primero: en iPhone el permiso de la brújula tiene que pedirse justo al pulsar
     prepararAudio();
     if ('speechSynthesis' in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* nada */ } }
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
-    activarBrujula();
+    // En iPhone la web se para en segundo plano, así que la notificación no aporta: no se pide
+    if (!ES_IOS && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
     seguir = true;
     nivel = null; enMancha = null; historial = []; movimiento = null; senalPerdida = false; descartes = 0; ultimaPos = null;
     $('btn-seguir').textContent = 'Parar';
@@ -624,6 +637,7 @@
     clearInterval(vigia); vigia = null;
     seguimiento = null; nivel = null; enMancha = null; rumboLimite = null; movimiento = null;
     if (bloqueo) { bloqueo.release().catch(() => {}); bloqueo = null; }
+    videoDespierto(false);
     $('btn-seguir').textContent = 'Empezar';
     $('btn-seguir').classList.remove('activo');
     pintarEstado('parado', 'Seguimiento parado', 'Pulsa «Empezar» para que el mapa siga tu posición y te avise.');
