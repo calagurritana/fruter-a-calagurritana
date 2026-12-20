@@ -4,8 +4,7 @@
    pitidos, voz, vibración y notificación. Sin dependencias salvo Leaflet. */
 {
   const $ = (id) => document.getElementById(id);
-  const DATOS_URL = 'datos/coto-lr10222.geojson';
-  const VERSION_APP = '6 (19-12-2026)';
+  const VERSION_APP = '7 (20-12-2026)';
   let recargaPendiente = false;
   const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ES_IOS) {
@@ -216,8 +215,10 @@
   const capaAparc = L.layerGroup().addTo(mapa);
   const capaPuestos = L.layerGroup().addTo(mapa);
   const capaPuntos = L.layerGroup().addTo(mapa);
+  const capaOtros = L.layerGroup().addTo(mapa);
   L.control.layers(null, {
     'Límite del coto': capaLimite,
+    'Otros cotos (contorno)': capaOtros,
     'Manchas de caza mayor': capaManchas,
     'Aparcamientos': capaAparc,
     'Puestos de zorzal': capaPuestos,
@@ -282,21 +283,82 @@
     if (ultimaPos) evaluar(ultimaPos);
   }
 
-  async function cargarDatos() {
-    const propio = guardado.leer('limitePropio', null);
-    $('btn-restaurar').hidden = !propio;
-    if (propio) {
-      $('datos-origen').textContent = `Usando tu archivo «${propio.nombre}».`;
-      cargarEnMapa(propio.feats);
-      return;
+  // ---------- Cotos: los incluidos (datos/cotos.json) y los que añades desde un archivo ----------
+  let cotos = [], otros = [];
+  const cotoActual = () => cotos.find((c) => c.id === cfg.coto) || cotos[0];
+  async function cargarCatalogo() {
+    let lista;
+    try {
+      const r = await fetch('datos/cotos.json', { cache: 'no-cache' });
+      lista = (await r.json()).cotos;
+    } catch {
+      lista = [{ id: 'lr10222', nombre: 'Miralbueno · LR-10222 (Aldeanueva de Ebro)', corto: 'Miralbueno', archivo: 'coto-lr10222.geojson' }];
     }
-    const r = await fetch(DATOS_URL, { cache: 'no-cache' });
-    if (!r.ok) throw new Error('No se han podido cargar los límites del coto');
+    let propios = guardado.leer('cotosPropios', []);
+    const viejo = guardado.leer('limitePropio', null); // versión anterior: un solo límite propio
+    if (viejo) {
+      const id = 'propio-' + Date.now();
+      propios.push({ id, nombre: String(viejo.nombre).replace(/\.[^.]+$/, ''), feats: viejo.feats });
+      guardado.escribir('cotosPropios', propios);
+      guardado.borrar('limitePropio');
+      cfg.coto = id; guardarCfg();
+    }
+    cotos = [...lista, ...propios.map((p) => ({ ...p, corto: p.nombre, propio: true }))];
+  }
+  async function featsDe(c) {
+    if (c.feats) return c.feats;
+    const r = await fetch('datos/' + c.archivo, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`No se han podido cargar los límites de ${c.corto}`);
     const gj = await r.json();
-    const meta = gj.metadatos || {};
-    $('datos-origen').textContent = meta.origen || 'Límite incluido con la app.';
-    if (meta.precision) $('bienvenida-precision').textContent = meta.precision;
-    cargarEnMapa(desdeGeoJSON(gj));
+    c.meta = gj.metadatos || {};
+    c.feats = desdeGeoJSON(gj);
+    return c.feats;
+  }
+  // Contorno de los demás cotos (de referencia) y para decirte en qué coto estás si sales del tuyo
+  async function pintarOtros(actual) {
+    capaOtros.clearLayers();
+    otros = [];
+    for (const c of cotos) {
+      if (c.id === actual.id) continue;
+      let feats;
+      try { feats = await featsDe(c); } catch { continue; }
+      for (const f of feats) {
+        if (!f.anillos || (f.tipo !== 'limite' && feats.some((x) => x.tipo === 'limite'))) continue;
+        otros.push({ nombre: c.corto, xy: f.anillos.map((r) => r.map(([lon, lat]) => aXY(lat, lon))) });
+        L.polygon(f.anillos.map((r) => r.map(([lon, lat]) => [lat, lon])), { color: '#ffffff', weight: 2, dashArray: '6 6', fill: false, opacity: 0.9 })
+          .bindTooltip(c.corto, { sticky: true }).addTo(capaOtros);
+      }
+    }
+  }
+  async function cargarDatos() {
+    if (!cotos.length) await cargarCatalogo();
+    const c = cotoActual();
+    cfg.coto = c.id; guardarCfg();
+    const feats = await featsDe(c);
+    nivel = null; enMancha = null; // con otro coto, los avisos empiezan de cero
+    cargarEnMapa(feats);
+    const meta = c.meta || {};
+    $('datos-origen').textContent = c.propio ? `«${c.nombre}»: límite cargado por ti desde un archivo.` : (meta.origen || 'Límite incluido con la app.');
+    $('bienvenida-precision').textContent = meta.precision || '';
+    pintarCotos();
+    await pintarOtros(c);
+  }
+  function pintarCotos() {
+    const c = cotoActual();
+    $('chip-coto').textContent = c ? c.corto : 'Elegir coto';
+    $('lista-cotos').innerHTML = cotos.map((x) => `
+      <li><button type="button" class="elegir${x.id === c.id ? ' actual' : ''}" data-coto="${escapar(x.id)}" aria-pressed="${x.id === c.id}">
+        <b>${escapar(x.nombre)}</b><small>${x.id === c.id ? 'En uso · ' : ''}${x.propio ? 'añadido por ti' : 'incluido en la app'}</small></button>
+        ${x.propio ? `<button type="button" class="borrar" data-borrar="${escapar(x.id)}" aria-label="Quitar ${escapar(x.nombre)}">Quitar</button>` : ''}</li>`).join('');
+  }
+  async function elegirCoto(id) {
+    if (id === cfg.coto) { $('cotos').hidden = true; return; }
+    cfg.coto = id; guardarCfg();
+    try {
+      await cargarDatos();
+      $('cotos').hidden = true;
+      mensaje(`Coto elegido: ${cotoActual().corto}. Los avisos son con su límite.`);
+    } catch (err) { mensaje(err.message); }
   }
 
   // ---------- Avisos: pitidos, voz, vibración y notificación ----------
@@ -468,7 +530,8 @@
 
     // Interfaz
     let detalle;
-    if (nuevo === 'fuera') detalle = `Vuelve hacia el ${PUNTOS[s]}: el límite está a ${metros(cerca.d)}. ${consejo}`.trim();
+    const enOtro = nuevo === 'fuera' ? otros.find((o) => dentroPoligono(p, o.xy)) : null;
+    if (nuevo === 'fuera') detalle = `${enOtro ? `Estás en el coto de ${enOtro.nombre}. ` : ''}Vuelve hacia el ${PUNTOS[s]}: el límite está a ${metros(cerca.d)}. ${consejo}`.trim();
     else {
       detalle = `Límite a ${metros(cerca.d)} hacia el ${PUNTOS_CORTOS[s]}`;
       if (cruce < 90) detalle += ` · vas hacia él: lo cruzas en ~${Math.max(1, Math.round(cruce))} s`;
@@ -482,7 +545,7 @@
     // Avisos: al empezar, al empeorar, al volver al coto y repetidos mientras sigas fuera o muy cerca
     const ahora = Date.now();
     const txt = {
-      fuera: `Atención: estás fuera del coto. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros. ${consejo}`.trim(),
+      fuera: `Atención: estás fuera del coto${enOtro ? `, en el de ${enOtro.nombre}` : ''}. Vuelve hacia el ${PUNTOS[s]}, a ${Math.round(cerca.d)} metros. ${consejo}`.trim(),
       peligro: `Cuidado: estás a ${Math.round(cerca.d)} metros del límite del coto, hacia el ${PUNTOS[s]}.`,
       aviso: `Aviso: límite del coto a ${Math.round(cerca.d)} metros, hacia el ${PUNTOS[s]}.`,
     };
@@ -797,20 +860,49 @@
     if (!f) return;
     try {
       const feats = await leerArchivo(f);
-      cargarEnMapa(feats);
-      guardado.escribir('limitePropio', { nombre: f.name, feats });
-      $('btn-restaurar').hidden = false;
-      $('datos-origen').textContent = `Usando tu archivo «${f.name}».`;
-      mensaje(feats.some((x) => x.cerrada) ? 'Límite cargado. Había líneas abiertas y se han cerrado solas: revisa el dibujo.' : 'Límite cargado.');
+      if (!feats.some((x) => x.anillos)) throw new Error('no tiene ningún polígono ni línea de límite');
+      const nombre = ($('nuevo-nombre').value.trim() || f.name.replace(/\.[^.]+$/, '')).slice(0, 40);
+      const nuevo = { id: 'propio-' + Date.now(), nombre, feats };
+      const propios = guardado.leer('cotosPropios', []);
+      propios.push(nuevo);
+      guardado.escribir('cotosPropios', propios);
+      cotos.push({ ...nuevo, corto: nombre, propio: true });
+      $('nuevo-nombre').value = '';
+      await elegirCoto(nuevo.id);
+      if (feats.some((x) => x.cerrada)) mensaje('Coto añadido. Había líneas abiertas y se han cerrado solas: revisa el dibujo.');
     } catch (err) {
       mensaje('No se ha podido usar el archivo: ' + err.message);
     }
     e.target.value = '';
   });
-  $('btn-restaurar').addEventListener('click', () => {
-    guardado.borrar('limitePropio');
-    cargarDatos().then(() => mensaje('Vuelves a usar el límite incluido.')).catch((err) => mensaje(err.message));
+  $('lista-cotos').addEventListener('click', async (e) => {
+    const borrar = e.target.closest('[data-borrar]');
+    if (borrar) {
+      const id = borrar.dataset.borrar;
+      guardado.escribir('cotosPropios', guardado.leer('cotosPropios', []).filter((x) => x.id !== id));
+      cotos = cotos.filter((x) => x.id !== id);
+      if (cfg.coto === id) cfg.coto = cotos[0].id;
+      await cargarDatos();
+      mensaje('Coto quitado.');
+      return;
+    }
+    const b = e.target.closest('[data-coto]');
+    if (b) elegirCoto(b.dataset.coto);
   });
+  const ControlCoto = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd() {
+      const b = L.DomUtil.create('button', 'chip-coto');
+      b.type = 'button'; b.id = 'chip-coto'; b.title = 'Elegir coto';
+      b.textContent = 'Coto';
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b, 'click', () => { pintarCotos(); abrirHoja('cotos'); });
+      return b;
+    },
+  });
+  new ControlCoto().addTo(mapa);
+  $('btn-elegir-coto').addEventListener('click', () => { pintarCotos(); abrirHoja('cotos'); });
+  $('cerrar-cotos').addEventListener('click', () => { $('cotos').hidden = true; });
   $('btn-entendido').addEventListener('click', () => { $('bienvenida').hidden = true; guardado.escribir('bienvenida', true); });
   $('btn-permiso-ok').addEventListener('click', () => { $('sin-permiso').hidden = true; });
 

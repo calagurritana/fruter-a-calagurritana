@@ -20,6 +20,21 @@ La barra de arriba muestra siempre a cuántos metros está el límite y una flec
 hacia él. En el mapa están también los 43 aparcamientos (con enlace «Cómo llegar»)
 y los puestos de zorzal.
 
+## Elegir coto
+
+Arriba a la derecha del mapa sale el coto en uso (por ejemplo «Miralbueno ▾»).
+Tócalo para elegir en qué coto cazas: los avisos usan el límite de ese coto. Los
+demás cotos salen con línea blanca de puntos y, si te sales del tuyo, la app te
+dice en cuál estás («Estás en el coto de …»).
+
+Cotos incluidos: **Miralbueno (LR-10222)**. Para añadir otro:
+
+- **Para todos (recomendado):** pásale a Claude el plano del coto (PDF o foto
+  derecha del plano de la sociedad) o su límite en KML/GPX. Se georreferencia
+  igual que el de Miralbueno y se añade a `datos/cotos.json`.
+- **Solo en tu móvil:** en «Elegir coto» › «Añadir un coto», ponle nombre y elige
+  el archivo KML, KMZ, GPX o GeoJSON.
+
 ## Grupo: amigos en el mapa y avisos
 
 Pulsa **Grupo**:
@@ -130,8 +145,8 @@ Es una ayuda: **no sustituye a la señalización del coto** ni a tu criterio. No
 están marcadas las zonas de seguridad (carreteras, caminos, pueblo, etc.).
 
 Si la sociedad o la IDE de La Rioja te dan el límite oficial en KML, KMZ, GPX o
-GeoJSON, cárgalo en **Ajustes › Cargar otro límite**: la app lo usará en lugar del
-incluido (se reconocen por el nombre las manchas, los aparcamientos y los puestos).
+GeoJSON, añádelo como coto en **Elegir coto › Añadir un coto** (se reconocen por el
+nombre las manchas, los aparcamientos y los puestos).
 
 ## Archivos
 
@@ -139,7 +154,8 @@ incluido (se reconocen por el nombre las manchas, los aparcamientos y los puesto
 - `grupo.js`: grupos (cifrado con Web Crypto y mensajería MQTT con mqtt.js 5.16.1 en `vendor/`).
   Para probar con otro servidor: `…/caza/?broker=wss://servidor:puerto/ruta`.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.
-- `datos/coto-lr10222.geojson`: datos que usa la app.
+- `datos/cotos.json`: lista de cotos incluidos (nombre y archivo de cada uno).
+- `datos/coto-lr10222.geojson`: datos del coto de Miralbueno que usa la app.
 - `datos/coto-lr10222.kml` y `.gpx`: lo mismo para Google Earth, OruxMaps, Wikiloc,
   etc.
 - Mapas de fondo: ortofoto PNOA y mapa del IGN (© Instituto Geográfico Nacional,

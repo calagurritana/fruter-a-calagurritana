@@ -252,3 +252,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, .archivo:focus-
 }
 #ag-vale { background: #fff; color: #111; }
 #bol-grupo { font-size: 18px; color: #e9e9e9; }
+
+/* Cotos */
+.chip-coto {
+  min-height: 40px; max-width: 46vw; padding: 6px 12px; border: 2px solid rgba(0,0,0,.2); border-radius: 20px;
+  background: #fff; color: #111; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chip-coto::after { content: ' ▾'; }
+#lista-cotos { list-style: none; margin: 8px 0; padding: 0; }
+#lista-cotos li { display: flex; gap: 8px; margin: 8px 0; }
+#lista-cotos .elegir { flex: 1; display: grid; text-align: left; background: #e9ecea; color: var(--hoja-tinta); border: 2px solid transparent; }
+#lista-cotos .elegir.actual { border-color: #1438ff; background: #e8ecff; }
+#lista-cotos .elegir small { font-size: 13px; font-weight: 400; color: #59605b; }
+#lista-cotos .borrar { flex: none; background: #fbe4e7; color: #9c0014; font-size: 15px; }

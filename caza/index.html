@@ -90,6 +90,20 @@
   </div>
 </section>
 
+<section id="cotos" class="hoja hoja-abajo" hidden aria-label="Cotos">
+  <div class="hoja-cab">
+    <h2>¿En qué coto cazas?</h2>
+    <button id="cerrar-cotos" type="button" class="sec">Cerrar</button>
+  </div>
+  <p class="nota">Los avisos usan el límite del coto que elijas. Los demás salen en el mapa con línea blanca de puntos, y si te sales del tuyo la app te dice en cuál estás.</p>
+  <ul id="lista-cotos"></ul>
+  <h3>Añadir un coto</h3>
+  <p class="nota">Con su límite en un archivo KML, KMZ, GPX o GeoJSON (por ejemplo, exportado de Google Earth o de la sociedad de cazadores). Queda guardado solo en este móvil.</p>
+  <label class="fila">Nombre <input id="nuevo-nombre" type="text" maxlength="40" placeholder="Ej.: Rincón de Soto"></label>
+  <label class="archivo">Elegir archivo del límite
+    <input id="archivo" type="file" accept=".kml,.kmz,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/gpx+xml,application/geo+json,application/json"></label>
+</section>
+
 <section id="ajustes" class="hoja hoja-abajo" hidden aria-label="Ajustes">
   <div class="hoja-cab">
     <h2>Ajustes</h2>
@@ -118,11 +132,9 @@
   <button id="btn-offline" type="button" class="sec">Guardar el mapa del coto para usarlo sin cobertura</button>
   <p id="offline-estado" class="nota"></p>
 
-  <h3>Límites</h3>
+  <h3>Coto</h3>
   <p class="nota" id="datos-origen"></p>
-  <label class="archivo">Cargar otro límite (KML, KMZ, GPX o GeoJSON)
-    <input id="archivo" type="file" accept=".kml,.kmz,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/gpx+xml,application/geo+json,application/json"></label>
-  <button id="btn-restaurar" type="button" class="sec" hidden>Volver al límite del coto incluido</button>
+  <button id="btn-elegir-coto" type="button" class="sec">Elegir coto o añadir otro</button>
 
   <h3>Probar en casa</h3>
   <label class="fila"><span>Modo prueba<small>Toca el mapa para simular que estás ahí</small></span>
