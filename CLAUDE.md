@@ -50,7 +50,7 @@ Para todo lo administrativo, legal, fiscal y económico con administraciones (li
 
 ## Contenido del repositorio
 - `index.html`: página personal (HTML estático).
-- `caza/`: web app del coto de caza LR-10222 (límites y avisos GPS); `scripts/caza/` georreferencia los planos del coto.
+- `caza/`: web app del coto de caza LR-10222 (límites y avisos GPS); `scripts/caza/` georreferencia los planos del coto; `movil/` la empaqueta como app Android (Capacitor), compilada por `.github/workflows/android.yml`.
 - `.claude/`: configuración de Claude (skills y agentes). Ver `.claude/README.md`.
 - `plugins/asesor-administrativo/` y `.claude-plugin/marketplace.json`: el asesor administrativo como plugin instalable y compartible; `dist/asesor-administrativo.zip` es la skill para la app de Claude (se regenera con `scripts/empaquetar_skill.py`).
 - `asesoria/privado/`: datos reales de la empresa (perfil, registro de facturas, expedientes). **Git no lo sube** porque el repositorio es público: nunca copies esos datos a otras carpetas, commits ni servicios externos.

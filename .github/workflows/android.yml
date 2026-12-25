@@ -1,0 +1,108 @@
+# Compila la app Android del coto (movil/ + la web de caza/) y publica el APK en
+# https://github.com/calagurritana/fruter-a-calagurritana/releases/tag/android
+#
+# Firma: si existe el secreto ANDROID_CLAVE (una frase larga que elijas), la primera vez se
+# genera la clave de firma, se guarda CIFRADA con esa frase en movil/firma.p12.enc y todas
+# las versiones siguientes se firman igual (se actualizan sin desinstalar). Sin el secreto,
+# se publica una versión de prueba firmada con una clave temporal.
+name: App Android
+
+on:
+  push:
+    branches: [main, 'claude/eloquent-dijkstra-i3munx']
+    paths: ['caza/**', 'movil/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: movil/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Copiar la web a la app
+        working-directory: movil
+        run: |
+          npm ci
+          npm run web
+          npx cap sync android
+
+      - name: Clave de firma
+        env:
+          CLAVE: ${{ secrets.ANDROID_CLAVE }}
+        run: |
+          if [ -z "$CLAVE" ]; then
+            echo "::warning::Sin el secreto ANDROID_CLAVE: se publica una versión de prueba (para actualizarla habrá que desinstalar la anterior)."
+            echo "FIRMA=prueba" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if [ -f movil/firma.p12.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in movil/firma.p12.enc -out "$RUNNER_TEMP/firma.p12" -pass env:CLAVE
+          else
+            keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$RUNNER_TEMP/firma.p12" -alias coto \
+              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Coto Miralbueno, O=calagurritana, C=ES" \
+              -storepass "$CLAVE" -keypass "$CLAVE"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$RUNNER_TEMP/firma.p12" -out movil/firma.p12.enc -pass env:CLAVE
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add movil/firma.p12.enc
+            git commit -m "App Android: clave de firma (cifrada con el secreto ANDROID_CLAVE)"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          echo "FIRMA=definitiva" >> "$GITHUB_ENV"
+          echo "KEYSTORE=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
+
+      - name: Compilar el APK
+        working-directory: movil/android
+        env:
+          CLAVE: ${{ secrets.ANDROID_CLAVE }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export VERSION_NAME="$(grep -o "VERSION_NUM = [0-9]*" ../../caza/app.js | grep -o "[0-9]*").${GITHUB_RUN_NUMBER}"
+          chmod +x gradlew
+          if [ "$FIRMA" = "definitiva" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/coto-miralbueno.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/coto-miralbueno.apk"
+          fi
+          ls -la "$RUNNER_TEMP/coto-miralbueno.apk"
+
+      - name: Publicar el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTAS="App Android del coto Miralbueno. Versión $(grep -o "VERSION_NUM = [0-9]*" caza/app.js | grep -o "[0-9]*").${GITHUB_RUN_NUMBER} ($( [ "$FIRMA" = definitiva ] && echo 'firmada' || echo 'de prueba' )), compilada el $(date -u +%d-%m-%Y) desde ${GITHUB_SHA::7}.
+
+          Descarga: coto-miralbueno.apk (abajo, en «Assets»). En el móvil, permite «Instalar apps de esta fuente» si te lo pide."
+          if gh release view android >/dev/null 2>&1; then
+            gh release edit android --notes "$NOTAS"
+          else
+            gh release create android --title "App Android del coto" --notes "$NOTAS" --target "$GITHUB_SHA" --latest
+          fi
+          gh release upload android "$RUNNER_TEMP/coto-miralbueno.apk" --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coto-miralbueno-apk
+          path: ${{ runner.temp }}/coto-miralbueno.apk
+          retention-days: 30

@@ -4,12 +4,23 @@
    pitidos, voz, vibración y notificación. Sin dependencias salvo Leaflet. */
 {
   const $ = (id) => document.getElementById(id);
-  const VERSION_APP = '8 (25-12-2026)';
+  const VERSION_APP = '9 (25-12-2026)';
   let recargaPendiente = false;
   const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // Dentro de la app de Android (Capacitor): GPS, voz y notificaciones nativas, que siguen con la pantalla apagada
+  const NATIVO = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const P = NATIVO ? (window.Capacitor.Plugins || {}) : {};
+  const VERSION_NUM = 9;
+  const URL_APK = 'https://github.com/calagurritana/fruter-a-calagurritana/releases/download/android/coto-miralbueno.apk';
   if (ES_IOS) {
     document.querySelectorAll('.consejo-iphone').forEach((e) => { e.hidden = false; });
     document.querySelectorAll('.consejo-otros').forEach((e) => { e.hidden = true; });
+  }
+  if (NATIVO) {
+    document.querySelectorAll('.consejo-otros').forEach((e) => { e.hidden = true; });
+    document.querySelectorAll('.consejo-app').forEach((e) => { e.hidden = false; });
+  } else if (/Android/i.test(navigator.userAgent)) {
+    document.querySelectorAll('.descarga-android').forEach((e) => { e.hidden = false; });
   }
   const AYUDA_EXACTA = ES_IOS
     ? 'Tu iPhone da una ubicación aproximada: activa «Ubicación exacta» en Ajustes › Privacidad y seguridad › Localización › Sitios web de Safari.'
@@ -394,7 +405,13 @@
     }
   }
   function hablar(texto) {
-    if (!cfg.voz || !('speechSynthesis' in window)) return;
+    if (!cfg.voz || !texto) return;
+    if (NATIVO && P.TextToSpeech) {
+      P.TextToSpeech.stop().catch(() => {});
+      P.TextToSpeech.speak({ text: texto, lang: 'es-ES', rate: 1.0, volume: 1.0 }).catch(() => {});
+      return;
+    }
+    if (!('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(texto);
@@ -403,7 +420,13 @@
     } catch { /* sin voz */ }
   }
   function vibrar(patron) { if (cfg.vibrar && navigator.vibrate) navigator.vibrate(patron); }
+  let idNotificacion = 1;
   async function notificar(titulo, cuerpo) {
+    if (NATIVO && P.LocalNotifications) {
+      if (!document.hidden || !cuerpo) return;
+      P.LocalNotifications.schedule({ notifications: [{ id: idNotificacion++, title: titulo, body: cuerpo, channelId: 'avisos', smallIcon: 'ic_stat_coto' }] }).catch(() => {});
+      return;
+    }
     if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
@@ -682,7 +705,7 @@
     );
   }
   function vigilar() {
-    if (typeof seguimiento !== 'number' || document.hidden) return;
+    if (!seguimiento || seguimiento === 'prueba' || document.hidden) return;
     const sin = Date.now() - ultimoFix;
     if (sin > GPS.SONDEO_MS) pedirPosicion();
     if (sin > GPS.SIN_SENAL_MS) {
@@ -702,6 +725,7 @@
     try { if (encender && VIDEO_DESPIERTO) v.play()?.catch(() => {}); else v.pause(); } catch { /* sin vídeo */ }
   }
   async function mantenerPantalla() {
+    if (NATIVO) return;
     videoDespierto(true);
     try { if ('wakeLock' in navigator && !bloqueo && document.visibilityState === 'visible') { bloqueo = await navigator.wakeLock.request('screen'); bloqueo.addEventListener('release', () => { bloqueo = null; }); } } catch { bloqueo = null; }
   }
@@ -722,6 +746,7 @@
       pintarEstado('parado', 'Modo prueba', 'Toca el mapa para simular tu posición.');
       return;
     }
+    if (NATIVO && P.BackgroundGeolocation) { empezarNativo(); return; }
     if (!('geolocation' in navigator)) { mensaje('Este navegador no da la posición GPS.'); parar(); return; }
     pintarEstado('espera', 'Buscando GPS…', 'Sal a cielo abierto si tarda. La primera vez puede tardar un minuto.');
     ultimoFix = Date.now() + GPS.ARRANQUE_MS - GPS.SIN_SENAL_MS;
@@ -737,8 +762,34 @@
     );
     vigia = setInterval(vigilar, 5000);
   }
+  // App de Android: el GPS va en un servicio con notificación fija y sigue con la pantalla apagada
+  let idNativo = null;
+  function empezarNativo() {
+    if (P.LocalNotifications) P.LocalNotifications.requestPermissions().catch(() => {});
+    pintarEstado('espera', 'Buscando GPS…', 'Sal a cielo abierto si tarda. La primera vez puede tardar un minuto.');
+    ultimoFix = Date.now() + GPS.ARRANQUE_MS - GPS.SIN_SENAL_MS;
+    seguimiento = 'nativo';
+    P.BackgroundGeolocation.addWatcher({
+      backgroundTitle: 'Coto: vigilando el límite',
+      backgroundMessage: 'Te avisa aunque tengas la pantalla apagada. Toca para abrir.',
+      requestPermissions: true, stale: false, distanceFilter: 0,
+    }, (loc, err) => {
+      if (err) {
+        if (err.code === 'NOT_AUTHORIZED') { parar(); $('sin-permiso').hidden = false; }
+        return;
+      }
+      if (!loc || seguimiento !== 'nativo') return;
+      alRecibirFix({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy, speed: loc.speed, heading: loc.bearing }, timestamp: loc.time || Date.now() });
+    }).then((id) => {
+      if (seguimiento === 'nativo') idNativo = id;
+      else P.BackgroundGeolocation.removeWatcher({ id }).catch(() => {});
+    }).catch(() => { parar(); mensaje('No se ha podido arrancar el GPS del móvil.'); });
+    vigia = setInterval(vigilar, 5000);
+  }
   function parar() {
     if (typeof seguimiento === 'number') navigator.geolocation.clearWatch(seguimiento);
+    if (idNativo && P.BackgroundGeolocation) P.BackgroundGeolocation.removeWatcher({ id: idNativo }).catch(() => {});
+    idNativo = null;
     clearInterval(vigia); vigia = null;
     seguimiento = null; nivel = null; enMancha = null; rumboLimite = null; movimiento = null;
     if (bloqueo) { bloqueo.release().catch(() => {}); bloqueo = null; }
@@ -989,8 +1040,22 @@
 
   // Actualizaciones: al instalarse una versión nueva, la app se recarga sola
   // (si estás siguiendo el GPS, espera a que pulses «Parar» para no cortarte).
-  $('version').textContent = VERSION_APP;
-  if ('serviceWorker' in navigator) {
+  $('version').textContent = VERSION_APP + (NATIVO ? ' · app Android' : '');
+  if (NATIVO) {
+    if (P.LocalNotifications) {
+      P.LocalNotifications.createChannel({ id: 'avisos', name: 'Avisos del coto', description: 'Límite del coto, grupo y veda', importance: 5, visibility: 1, vibration: true }).catch(() => {});
+    }
+    fetch('https://calagurritana.github.io/fruter-a-calagurritana/caza/version.json', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((v) => {
+        if (!(Number(v.version) > VERSION_NUM)) return;
+        $('nueva-version').hidden = false;
+        $('nueva-version').href = v.apk || URL_APK;
+        mensaje('Hay una versión nueva de la app: Ajustes › Versión › Descargar.');
+      })
+      .catch(() => {});
+  }
+  if ('serviceWorker' in navigator && !NATIVO) {
     const habiaVersion = !!navigator.serviceWorker.controller;
     let recargando = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {

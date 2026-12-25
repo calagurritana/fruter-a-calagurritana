@@ -10,6 +10,8 @@ Repositorio personal de Aymane Isfi.
   (todo cifrado).
   Abrir: https://calagurritana.github.io/fruter-a-calagurritana/caza/ ·
   instrucciones en [`caza/README.md`](caza/README.md).
+- `movil/` — la misma app como **APK para Android** (avisa con el móvil bloqueado),
+  compilada por GitHub Actions: [descargar](https://github.com/calagurritana/fruter-a-calagurritana/releases/download/android/coto-miralbueno.apk).
 - `plugins/asesor-administrativo/` — **asesor administrativo, legal y
   económico** para Claude: contratación pública con ayuntamientos, facturas a
   la Administración, cobros e intereses de demora, Hacienda, Seguridad Social,

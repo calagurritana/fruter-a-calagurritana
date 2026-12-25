@@ -1,7 +1,7 @@
 /* Service worker: guarda la app y los límites para abrirla sin cobertura,
    y guarda los trozos de mapa (teselas) que se ven o se descargan.
    Abre al instante con lo guardado; las versiones nuevas se instalan solas. */
-const VERSION = 'coto-v8';
+const VERSION = 'coto-v9';
 const APP = [
   './', 'index.html', 'app.js', 'app.css', 'veda.js', 'grupo.js', 'manifest.webmanifest',
   'icono-192.png', 'icono-512.png', 'datos/cotos.json', 'datos/coto-lr10222.geojson', 'datos/veda-lr10222-2026-2027.json',

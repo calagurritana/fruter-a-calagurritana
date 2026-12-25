@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Coto Miralbueno</string>
+    <string name="title_activity_main">Coto Miralbueno</string>
+    <string name="package_name">io.github.calagurritana.coto</string>
+    <string name="custom_url_scheme">io.github.calagurritana.coto</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Aviso del límite del coto</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_coto</string>
+    <string name="capacitor_background_geolocation_notification_color">#FF6A00</string>
+</resources>

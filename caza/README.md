@@ -111,6 +111,14 @@ abrirla llegan los pendientes con «hace X min».
   arriba, como el mapa (pone «norte ↑»).
 - **Modo prudente** (activado): resta el error del GPS a la distancia para avisar antes.
 
+## App para Android
+
+Para Android hay además una **app (APK)** que avisa del límite **también con el móvil
+bloqueado**: [descargar coto-miralbueno.apk](https://github.com/calagurritana/fruter-a-calagurritana/releases/download/android/coto-miralbueno.apk).
+Ábrela en el móvil y permite «Instalar apps de esta fuente» si te lo pide. Detalles
+en [`movil/README.md`](../movil/README.md). En iPhone, la web desde el icono de la
+pantalla de inicio (publicar en la App Store requiere la cuenta de pago de Apple).
+
 ## Cómo usarla
 
 1. Abre la dirección de la app en el móvil (ver «Publicarla» abajo).
@@ -183,6 +191,7 @@ nombre las manchas, los aparcamientos y los puestos).
   `vendor/`, walkie-talkie a 8 kHz µ-law con Web Audio, historial y respuestas).
   Para probar con otro servidor: `…/caza/?broker=wss://servidor:puerto/ruta`.
 - `sw.js`, `manifest.webmanifest`: funcionamiento sin conexión e instalación.
+- `version.json`: última versión publicada (la app Android avisa si hay una más nueva).
 - `datos/cotos.json`: lista de cotos incluidos (nombre y archivo de cada uno).
 - `datos/coto-lr10222.geojson`: datos del coto de Miralbueno que usa la app.
 - `datos/coto-lr10222.kml` y `.gpx`: lo mismo para Google Earth, OruxMaps, Wikiloc,
