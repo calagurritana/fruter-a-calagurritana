@@ -5,7 +5,9 @@ Repositorio personal de Aymane Isfi.
 - `index.html` — página personal.
 - `caza/` — **app del coto de caza LR-10222 (Miralbueno)** para el móvil: sigue
   el GPS y avisa con pitidos, voz y vibración al acercarte al límite o salir del
-  coto; con grupos para ver a los amigos en el mapa y mandaros avisos (cifrados).
+  coto; el coto se pinta de rojo los días y horas en que no se puede cazar (veda);
+  grupos para veros en el mapa, hablar como con un walkie-talkie y mandaros avisos
+  (todo cifrado).
   Abrir: https://calagurritana.github.io/fruter-a-calagurritana/caza/ ·
   instrucciones en [`caza/README.md`](caza/README.md).
 - `plugins/asesor-administrativo/` — **asesor administrativo, legal y

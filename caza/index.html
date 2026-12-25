@@ -32,6 +32,10 @@
 <div id="mancha" hidden>Zona de caza mayor: la caza menor no está autorizada aquí</div>
 
 <main id="mapa" aria-label="Mapa del coto"></main>
+<button id="ptt-mapa" type="button" class="ptt-flotante" hidden aria-label="Mantén pulsado para hablar al grupo" title="Mantén pulsado para hablar al grupo">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+  <span>Hablar</span>
+</button>
 
 <nav id="barra">
   <button id="btn-seguir" class="principal" type="button">Empezar</button>
@@ -42,10 +46,12 @@
 
 <div id="aviso-grupo" role="alert" hidden>
   <p id="ag-texto"></p>
+  <div id="ag-respuestas" class="ag-botones"></div>
   <div class="ag-botones">
+    <button id="ag-repetir" type="button" hidden>Oír otra vez</button>
     <button id="ag-ver" type="button">Ver en el mapa</button>
     <a id="ag-112" href="tel:112" hidden>Llamar al 112</a>
-    <button id="ag-vale" type="button">Vale</button>
+    <button id="ag-vale" type="button">Cerrar</button>
   </div>
 </div>
 
@@ -69,10 +75,15 @@
     <p id="g-conexion" class="nota"></p>
     <button id="g-invitar" type="button" class="sec">Invitar amigos (WhatsApp, mensaje…)</button>
 
+    <h3>Hablar al grupo</h3>
+    <button id="g-ptt" type="button" class="ptt">Mantén pulsado para hablar</button>
+
     <h3>Avisar a todos</h3>
     <div class="avisos">
       <button type="button" data-aviso="abatida">Pieza abatida</button>
       <button type="button" data-aviso="perro">Perro suelto</button>
+      <button type="button" data-aviso="venid">Venid aquí</button>
+      <button type="button" data-aviso="todobien">¿Todo bien?</button>
       <button type="button" data-aviso="mevoy">Me voy</button>
       <button type="button" data-aviso="ayuda" class="sos">Necesito ayuda</button>
     </div>
@@ -82,12 +93,34 @@
     </div>
     <p id="g-112" class="nota sos-nota" hidden>Si es grave, llama al <a href="tel:112">112</a> (emergencias).</p>
 
+    <h3>Mensajes</h3>
+    <ul id="g-mensajes"></ul>
+
     <h3>En el grupo</h3>
     <ul id="g-lista"></ul>
     <label class="fila"><span>Compartir mi posición<small>Solo mientras el seguimiento está en marcha</small></span>
       <input id="g-compartir" type="checkbox"></label>
+    <label class="fila"><span>Oír los audios al llegar<small>Como un walkie-talkie</small></span>
+      <input id="g-autoaudio" type="checkbox"></label>
     <button id="g-salir" type="button" class="sec">Salir del grupo</button>
   </div>
+</section>
+
+<section id="veda" class="hoja hoja-abajo" hidden aria-label="Veda">
+  <div class="hoja-cab">
+    <h2 id="veda-titulo">Veda</h2>
+    <button id="cerrar-veda" type="button" class="sec">Cerrar</button>
+  </div>
+  <div class="veda-fecha">
+    <label>Día <input id="veda-fecha" type="date"></label>
+    <button id="veda-hoy" type="button" class="sec">Hoy</button>
+  </div>
+  <div id="veda-dia"></div>
+  <h3>Próximos días</h3>
+  <ul id="veda-proximos"></ul>
+  <h3>Recuerda</h3>
+  <ul id="veda-recordatorios" class="nota"></ul>
+  <p id="veda-fuente" class="nota"></p>
 </section>
 
 <section id="cotos" class="hoja hoja-abajo" hidden aria-label="Cotos">
@@ -160,7 +193,8 @@
     <p>El mapa sigue tu posición y te avisa con pitidos y voz (y vibración en Android) cuando te acercas al límite del coto, cuando sales de él y cuando entras en una mancha de caza mayor.</p>
     <p class="nota" id="bienvenida-precision"></p>
     <p><b>Pulsa «Empezar»</b> y elige <b>Permitir</b> cuando te pida la ubicación.</p>
-    <p class="nota">Con <b>Grupo</b> veis a los amigos en el mapa y os mandáis avisos (pieza abatida, perro suelto, necesito ayuda…).</p>
+    <p class="nota">Arriba a la derecha verás si <b>hoy se caza</b>: los días y horas en que no se puede, el coto sale en <b>rojo</b>.</p>
+    <p class="nota">Con <b>Grupo</b> veis a los amigos en el mapa, habláis como con un walkie-talkie y os mandáis avisos (pieza abatida, venid aquí, necesito ayuda…).</p>
     <p class="nota">Mantén la pantalla encendida: con el móvil bloqueado el navegador no lee el GPS.</p>
     <div class="consejo-iphone" hidden>
       <p><b>En iPhone, antes de salir:</b></p>
@@ -213,6 +247,7 @@
 
 <script src="vendor/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="veda.js"></script>
 <script src="vendor/mqtt.min.js"></script>
 <script src="grupo.js"></script>
 </body>

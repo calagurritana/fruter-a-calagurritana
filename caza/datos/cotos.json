@@ -4,7 +4,8 @@
       "id": "lr10222",
       "nombre": "Miralbueno · LR-10222 (Aldeanueva de Ebro)",
       "corto": "Miralbueno",
-      "archivo": "coto-lr10222.geojson"
+      "archivo": "coto-lr10222.geojson",
+      "veda": "veda-lr10222-2026-2027.json"
     }
   ]
 }

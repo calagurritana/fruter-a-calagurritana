@@ -4,7 +4,7 @@
    pitidos, voz, vibración y notificación. Sin dependencias salvo Leaflet. */
 {
   const $ = (id) => document.getElementById(id);
-  const VERSION_APP = '7 (20-12-2026)';
+  const VERSION_APP = '8 (25-12-2026)';
   let recargaPendiente = false;
   const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ES_IOS) {
@@ -198,9 +198,9 @@
     `https://www.ign.es/wmts/${servicio}?service=WMTS&request=GetTile&version=1.0.0&format=${formato}&layer=${capa}&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}`;
   const IGN = '© <a href="https://www.ign.es">Instituto Geográfico Nacional</a>';
   const fondos = {
-    pnoa: L.tileLayer(WMTS('OI.OrthoimageCoverage', 'pnoa-ma', 'image/jpeg'), { maxZoom: 20, maxNativeZoom: 19, crossOrigin: true, attribution: 'PNOA ' + IGN }),
-    ign: L.tileLayer(WMTS('IGNBaseTodo', 'ign-base', 'image/png'), { maxZoom: 20, maxNativeZoom: 17, crossOrigin: true, attribution: IGN }),
-    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, crossOrigin: true, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
+    pnoa: L.tileLayer(WMTS('OI.OrthoimageCoverage', 'pnoa-ma', 'image/jpeg'), { maxZoom: 20, maxNativeZoom: 19, crossOrigin: true, updateWhenZooming: false, keepBuffer: 4, attribution: 'PNOA ' + IGN }),
+    ign: L.tileLayer(WMTS('IGNBaseTodo', 'ign-base', 'image/png'), { maxZoom: 20, maxNativeZoom: 17, crossOrigin: true, updateWhenZooming: false, keepBuffer: 4, attribution: IGN }),
+    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, crossOrigin: true, updateWhenZooming: false, keepBuffer: 4, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
   };
   let fondo = null;
   function ponerFondo(clave) {
@@ -224,6 +224,10 @@
     'Puestos de zorzal': capaPuestos,
   }, { position: 'topright' }).addTo(mapa);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapa);
+  // Con el mapa alejado se ocultan aparcamientos y puestos: se ve mejor y va más fluido
+  const ajustarDetalle = () => $('mapa').classList.toggle('lejos', mapa.getZoom() < 13);
+  mapa.on('zoomend', ajustarDetalle);
+  ajustarDetalle();
   // El mapa cambia de alto cuando aparece la franja de mancha: Leaflet debe recalcular su tamaño.
   const vigilaTamano = new ResizeObserver(() => mapa.invalidateSize());
   vigilaTamano.observe($('mapa'));
@@ -235,10 +239,10 @@
   });
   function escapar(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-  let limites = [], manchas = [], bboxCoto = null;
+  let limites = [], limitesLL = [], manchas = [], bboxCoto = null;
   function cargarEnMapa(feats) {
     [capaLimite, capaManchas, capaAparc, capaPuestos, capaPuntos].forEach((c) => c.clearLayers());
-    limites = []; manchas = [];
+    limites = []; limitesLL = []; manchas = [];
     const pols = feats.filter((f) => f.anillos);
     if (!pols.length) throw new Error('El archivo no tiene ningún polígono ni línea de límite');
     // Referencia métrica en el centro de los límites.
@@ -260,6 +264,7 @@
             .addTo(capaManchas);
         } else if (f.tipo === 'limite' || !conLimite) {
           limites.push({ nombre: f.nombre, xy });
+          limitesLL.push(ll);
           L.polygon(ll, { color: '#1438ff', weight: 4, fill: false, interactive: false }).addTo(capaLimite);
         }
       } else if (f.punto) {
@@ -270,7 +275,7 @@
             .bindPopup(`<b>Aparcamiento ${escapar(f.nombre)}</b><br><a href="${destino}" target="_blank" rel="noopener">Cómo llegar</a>`)
             .addTo(capaAparc);
         } else if (f.tipo === 'puesto_zorzal') {
-          L.circleMarker([lat, lon], { radius: 5, color: '#fff', weight: 1, fillColor: '#ff8a00', fillOpacity: 1 })
+          L.circleMarker([lat, lon], { radius: 5, color: '#fff', weight: 1, fillColor: '#ff8a00', fillOpacity: 1, className: 'puesto' })
             .bindPopup('Puesto de zorzal (malviz)').addTo(capaPuestos);
         } else {
           L.circleMarker([lat, lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#7a3cff', fillOpacity: 1 })
@@ -341,6 +346,7 @@
     $('datos-origen').textContent = c.propio ? `«${c.nombre}»: límite cargado por ti desde un archivo.` : (meta.origen || 'Límite incluido con la app.');
     $('bienvenida-precision').textContent = meta.precision || '';
     pintarCotos();
+    dispatchEvent(new CustomEvent('coto:cargado'));
     await pintarOtros(c);
   }
   function pintarCotos() {
@@ -425,13 +431,11 @@
 
   // ---------- Estado en pantalla (barra superior y modo bolsillo) ----------
   let rumboLimite = null; // grados hacia el punto del límite más cercano
+  const poner = (id, texto) => { const e = $(id); if (e.textContent !== texto) e.textContent = texto; };
   function pintarEstado(nivelVista, titulo, detalle) {
-    $('estado').dataset.nivel = nivelVista;
-    $('est-titulo').textContent = titulo;
-    $('est-detalle').textContent = detalle;
-    $('bolsillo').dataset.nivel = nivelVista;
-    $('bol-titulo').textContent = titulo;
-    $('bol-detalle').textContent = detalle;
+    if ($('estado').dataset.nivel !== nivelVista) { $('estado').dataset.nivel = nivelVista; $('bolsillo').dataset.nivel = nivelVista; }
+    poner('est-titulo', titulo); poner('est-detalle', detalle);
+    poner('bol-titulo', titulo); poner('bol-detalle', detalle);
   }
   function pintarFlecha() {
     const est = $('estado');
@@ -637,12 +641,33 @@
     nuevaPosicion(lat, lon, acc);
   }
 
+  // Desliza un marcador hasta su nueva posición en vez de dar saltos (sin animación si lo pide el sistema)
+  const SIN_ANIMACION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function moverSuave(capa, destino, ms = 850) {
+    const [la, lo] = destino;
+    const ini = capa.getLatLng();
+    cancelAnimationFrame(capa._animacion);
+    if (SIN_ANIMACION || !ini || (!ini.lat && !ini.lng) || !capa._map || ini.distanceTo([la, lo]) > 1500) { capa.setLatLng([la, lo]); return; }
+    const t0 = performance.now();
+    const paso = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = k * (2 - k); // frena al final
+      capa.setLatLng([ini.lat + (la - ini.lat) * e, ini.lng + (lo - ini.lng) * e]);
+      if (k < 1) capa._animacion = requestAnimationFrame(paso);
+    };
+    capa._animacion = requestAnimationFrame(paso);
+  }
+  let primeraVista = true;
   function nuevaPosicion(lat, lon, acc) {
     ultimaPos = { lat, lon, acc };
-    marcador.setLatLng([lat, lon]);
-    circuloPrecision.setLatLng([lat, lon]).setRadius(acc || 1);
-    if (!mapa.hasLayer(marcador)) { circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
-    if (seguir) mapa.setView([lat, lon], Math.max(mapa.getZoom(), 15), { animate: true });
+    if (!mapa.hasLayer(marcador)) { marcador.setLatLng([lat, lon]); circuloPrecision.setLatLng([lat, lon]); circuloPrecision.addTo(mapa); marcador.addTo(mapa); }
+    moverSuave(marcador, [lat, lon]);
+    moverSuave(circuloPrecision, [lat, lon]);
+    circuloPrecision.setRadius(acc || 1);
+    if (seguir) {
+      if (primeraVista || mapa.getZoom() < 15) mapa.setView([lat, lon], Math.max(mapa.getZoom(), 15), { animate: false });
+      else mapa.panTo([lat, lon], { animate: !SIN_ANIMACION, duration: 0.85, easeLinearity: 0.9, noMoveStart: true });
+      primeraVista = false;
+    }
     evaluar(ultimaPos);
     dispatchEvent(new CustomEvent('coto:posicion', { detail: ultimaPos }));
   }
@@ -682,6 +707,7 @@
   }
   function empezar() {
     activarBrujula(); // primero: en iPhone el permiso de la brújula tiene que pedirse justo al pulsar
+    primeraVista = true;
     prepararAudio();
     if ('speechSynthesis' in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* nada */ } }
     // En iPhone la web se para en segundo plano, así que la notificación no aporta: no se pide
@@ -940,6 +966,9 @@
     posicion: () => ultimaPos,
     siguiendo: () => !!seguimiento,
     avisoBolsillo: (texto) => { $('bol-grupo').textContent = texto || ''; },
+    audioCtx: () => { prepararAudio(); return audio; },
+    moverSuave, esIOS: ES_IOS,
+    cotoActual: () => { const c = cotoActual(); return c ? { id: c.id, corto: c.corto, veda: c.veda || null, limites: limitesLL } : null; },
   };
 
   function mostrarDondeEstoy() {

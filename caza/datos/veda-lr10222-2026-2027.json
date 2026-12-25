@@ -1,0 +1,72 @@
+{
+  "coto": "lr10222",
+  "temporada": "2026-2027",
+  "fuente": "Veda 2026-2027 de la S.D.C. Miralbueno (PDF enviado por correo el 28-09-2026) y aviso del 13-11-2026 sobre las manchas de caza mayor.",
+  "inicio": "2026-10-12",
+  "fin": "2027-01-31",
+  "festivos": {
+    "2026-10-12": "Fiesta Nacional",
+    "2026-12-08": "Inmaculada Concepción",
+    "2026-12-25": "Navidad",
+    "2027-01-01": "Año Nuevo",
+    "2027-01-06": "Reyes"
+  },
+  "notaFestivos": "Festivos de ámbito estatal o autonómico tenidos en cuenta: 12-oct, 8-dic, 25-dic, 1-ene y 6-ene. Si la Comunidad o el Estado cambian algún festivo, cambia también qué días se caza: confírmalo con la junta.",
+  "todoElCoto": "Todo el coto, salvo las manchas de caza mayor (Agudo y Torquera), donde Medio Ambiente no autoriza la caza menor.",
+  "zonas": [
+    "La Llanada: entre camino de los Cereceros, coto de Rincón de Soto y coto de Alfaro.",
+    "Canal de Lodosa: entre camino de Montote, carretera Rincón de Soto – Aldeanueva de Ebro, coto de Rincón de Soto, coto de Calahorra y carretera N-232.",
+    "Regadío: entre carretera N-232, coto de Rincón de Soto y coto de Calahorra.",
+    "Yasa Navales y Pozo del Cura.",
+    "Ladera de Costalarbol.",
+    "Ladera del Pecas: desde el aparcamiento de las cuevas hasta el cruce del camino Corella."
+  ],
+  "reglas": [
+    {
+      "nombre": "Domingos de noviembre y diciembre",
+      "fechas": {
+        "2026-11-08": "Liebre y demás especies. No se puede perdiz.",
+        "2026-11-15": "Perdiz y demás especies. No se puede liebre.",
+        "2026-11-22": "Liebre y demás especies. No se puede perdiz.",
+        "2026-11-29": "Liebre y demás especies. No se puede perdiz.",
+        "2026-12-06": "Perdiz, liebre y demás especies.",
+        "2026-12-13": "Perdiz, liebre y demás especies.",
+        "2026-12-20": "Perdiz, liebre y demás especies."
+      },
+      "zona": "todo", "inicio": "08:00", "fin": "15:00"
+    },
+    {
+      "nombre": "Octubre: jueves, domingos y festivos",
+      "desde": "2026-10-12", "hasta": "2026-10-31", "dias": [4, 0], "festivos": true,
+      "zona": "zonas", "especies": "Todas las especies, excepto perdiz y liebre.", "inicio": "amanecer", "fin": "15:00"
+    },
+    {
+      "nombre": "Noviembre: jueves, domingo 1 y festivos",
+      "desde": "2026-11-01", "hasta": "2026-11-30", "dias": [4], "extra": ["2026-11-01"], "festivos": true,
+      "zona": "zonas", "especies": "Todas las especies, excepto perdiz y liebre.", "inicio": "amanecer", "fin": "15:00"
+    },
+    {
+      "nombre": "Diciembre: jueves, domingo 27 y festivos",
+      "desde": "2026-12-01", "hasta": "2026-12-31", "dias": [4], "extra": ["2026-12-27"], "festivos": true,
+      "zona": "todo", "especies": "Todas las especies, excepto perdiz y liebre.", "inicio": "amanecer", "fin": "15:00"
+    },
+    {
+      "nombre": "Enero: jueves, domingos y festivos",
+      "desde": "2027-01-01", "hasta": "2027-01-31", "dias": [4, 0], "festivos": true,
+      "zona": "todo", "especies": "Todas las especies, excepto perdiz y liebre.", "inicio": "amanecer", "fin": "15:00"
+    }
+  ],
+  "puestos": {
+    "nombre": "Zorzal (malviz) en puesto fijo",
+    "desde": "2026-10-12", "hasta": "2027-01-31", "dias": [4, 6, 0], "festivos": true,
+    "inicio": "amanecer", "fin": "anochecer",
+    "martes": { "inicio": "amanecer", "fin": "15:00", "nota": "Los martes, solo hasta las 15:00: de 15:00 al anochecer Medio Ambiente no lo permite." }
+  },
+  "cupos": "Por cazador y día: 2 perdices, 1 liebre y 3 becadas. Resto de especies sin cupo: conejo, zorro, paloma torcaz, faisán, urraca, corneja negra, codorniz, paloma zurita y bravía, zorzal común, alirrojo, charlo y real, estornino pinto, ánade real y friso, silbón europeo, cerceta común, ánsar común, focha común y gaviota reidora.",
+  "recordatorios": [
+    "Usa los aparcamientos habilitados.",
+    "Recoge los cartuchos: el monte es de todos.",
+    "Las reservas quedan eliminadas por completo.",
+    "Perro sin escopeta: sin número máximo de perros. Perro con escopeta: como mucho 5 perros por cazador."
+  ]
+}

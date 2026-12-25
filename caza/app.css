@@ -265,3 +265,76 @@ button:focus-visible, input:focus-visible, select:focus-visible, .archivo:focus-
 #lista-cotos .elegir.actual { border-color: #1438ff; background: #e8ecff; }
 #lista-cotos .elegir small { font-size: 13px; font-weight: 400; color: #59605b; }
 #lista-cotos .borrar { flex: none; background: #fbe4e7; color: #9c0014; font-size: 15px; }
+
+/* Walkie-talkie */
+.ptt, .ptt-flotante {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+}
+.ptt { width: 100%; min-height: 64px; background: #1f6f3a; color: #fff; font-size: 18px; }
+.ptt.grabando { background: #c40018; }
+.ptt-flotante {
+  position: fixed; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom));
+  display: grid; justify-items: center; gap: 2px; width: 76px; height: 76px; padding: 10px 0 6px;
+  border-radius: 50%; background: #1f6f3a; color: #fff; font-size: 13px; font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0,0,0,.45); z-index: 1100;
+}
+.ptt-flotante svg { width: 30px; height: 30px; fill: #fff; stroke: #fff; }
+.ptt-flotante.grabando { background: #c40018; transform: scale(1.12); }
+@media (prefers-reduced-motion: no-preference) { .ptt-flotante { transition: transform .15s, background .15s; } }
+
+/* Mensajes sin leer */
+#btn-grupo { position: relative; }
+#btn-grupo[data-sinleer]::after {
+  content: attr(data-sinleer); position: absolute; top: 4px; right: 6px; min-width: 22px; height: 22px; padding: 0 5px;
+  border-radius: 11px; background: #e00000; color: #fff; font-size: 13px; line-height: 22px; text-align: center;
+}
+
+/* Historial */
+#g-mensajes { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+#g-mensajes li { padding: 10px 12px; margin: 8px 0; border-radius: 12px; background: #f0f2f1; }
+#g-mensajes li.propio { background: #e6f2ea; margin-left: 28px; }
+#g-mensajes li.sos { background: #fde3e6; }
+#g-mensajes li.vacio { background: none; color: #59605b; font-size: 14px; padding: 4px 0; }
+#g-mensajes .cab { display: flex; justify-content: space-between; gap: 8px; }
+#g-mensajes .cab small { color: #59605b; font-size: 13px; }
+#g-mensajes p { margin: 4px 0 0; font-size: 16px; }
+#g-mensajes p.resp { font-size: 14px; color: #2b4a35; }
+#g-mensajes .recibido { display: block; margin-top: 4px; font-size: 13px; color: #1f6f3a; }
+#g-mensajes .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#g-mensajes .acciones button { min-height: 40px; padding: 6px 12px; font-size: 15px; background: #fff; color: #17191a; border: 1px solid #c9cfcb; }
+#ag-respuestas:empty { display: none; }
+#ag-respuestas { margin-bottom: 8px; }
+#ag-respuestas button { background: #2fd35a; color: #062b12; font-weight: 800; }
+#aviso-grupo.sos #ag-respuestas button { background: #fff; color: #b00020; }
+
+/* Veda */
+.chip-veda {
+  display: block; margin-top: 8px; min-height: 40px; max-width: 56vw; padding: 6px 12px;
+  border: 2px solid rgba(0,0,0,.2); border-radius: 20px; font-size: 15px; font-weight: 800;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; background: #555;
+}
+.chip-veda[data-color="verde"] { background: #1d7a3c; }
+.chip-veda[data-color="ambar"] { background: #c77800; }
+.chip-veda[data-color="rojo"] { background: #c40018; }
+.veda-fecha { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.veda-fecha label { display: flex; align-items: center; gap: 8px; flex: 1; font-weight: 600; }
+.veda-fecha input { flex: 1; font-size: 16px; padding: 8px; border: 1px solid #b9bfbb; border-radius: 8px; }
+.veda-fecha button { width: auto; margin: 0; }
+.veredicto { display: grid; gap: 2px; padding: 14px; border-radius: 12px; color: #fff; }
+.veredicto b { font-size: 20px; line-height: 1.2; }
+.veredicto span { font-size: 14px; opacity: .95; }
+.veredicto.verde { background: #1d7a3c; }
+.veredicto.ambar { background: #c77800; }
+.veredicto.rojo { background: #c40018; }
+.aviso-hora { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #fde3e6; color: #8a0012; font-weight: 700; }
+#veda-dia dl { margin: 10px 0 0; }
+#veda-dia dt { margin-top: 10px; font-weight: 800; font-size: 14px; color: #59605b; }
+#veda-dia dd { margin: 2px 0 0; font-size: 16px; }
+#veda-dia dd ul { margin: 4px 0; padding-left: 18px; }
+#veda-dia dd small { color: #59605b; }
+#veda-proximos { list-style: none; margin: 0; padding: 0; }
+#veda-proximos button { width: 100%; min-height: 44px; margin: 4px 0; text-align: left; background: #f0f2f1; color: var(--hoja-tinta); font-weight: 400; font-size: 15px; }
+#veda-proximos .punto { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; vertical-align: middle; }
+.punto.verde { background: #1d7a3c; } .punto.ambar { background: #c77800; } .punto.rojo { background: #c40018; }
+#veda-recordatorios { padding-left: 18px; }
+#mapa.lejos .aparc, #mapa.lejos .puesto { display: none; }
